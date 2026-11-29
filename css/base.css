@@ -1129,6 +1129,9 @@ html.pt-entered .page-enter > * { animation: none; }
   .brand-name { font-size: 1.4rem; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .pcard-body { padding: 10px 12px 14px; }
+  .pcard-foot { gap: 4px; }
+  .pcard-foot > div { flex: 1 1 auto; min-width: 0; }
+  .pcard-foot .price { font-size: 0.875rem; }
   .pcard-name { font-size: 1.05rem; }
   .pcard-meta { flex-wrap: wrap; white-space: normal; }
   .pcard .pimg { margin: 4px 4px 0; }

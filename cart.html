@@ -15,10 +15,15 @@
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base.css" />
   <style>
-    .cart-layout { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 24px; align-items: start; }
-    .cart-item { display: flex; gap: 16px; padding: 16px; border-radius: var(--md-sys-shape-corner-extra-large); background: var(--md-sys-color-surface-container-low); align-items: center; }
+    .cart-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr); gap: 24px; align-items: start; }
+    .cart-layout > *, .cart-item { min-width: 0; }
+    .cart-item { display: flex; gap: 16px; padding: 16px; border-radius: var(--md-sys-shape-corner-extra-large); background: var(--md-sys-color-surface-container-low); align-items: center; box-sizing: border-box; }
     .cart-thumb { width: 92px; flex-shrink: 0; border-radius: var(--md-sys-shape-corner-large); overflow: hidden; }
-    @media (max-width: 860px) { .cart-layout { grid-template-columns: 1fr; } }
+    .cart-item .grow { min-width: 0; }
+    @media (max-width: 860px) {
+      .cart-layout { grid-template-columns: minmax(0, 1fr); }
+      .cart-item .row-between { flex-wrap: wrap; }
+    }
   </style>
 </head>
 <body data-page="cart" data-title-key="nav.cart">

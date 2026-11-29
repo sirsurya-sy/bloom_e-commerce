@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/base.css" />
   <style>
     .pd-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: clamp(24px, 5vw, 56px); align-items: start; }
+    .pd-review-grid { grid-template-columns: 0.7fr 1.3fr; }
     .pd-media { border-radius: var(--md-sys-shape-corner-extra-large-increased); overflow: hidden; background: var(--md-sys-color-surface-container-low); padding: 10px; box-shadow: var(--md-sys-elevation-level1); }
     .pd-media .pimg { border-radius: var(--md-sys-shape-corner-extra-large); }
     .size-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -24,7 +25,7 @@
     .size-opt.selected { border-color: var(--md-sys-color-primary); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
     .rev-bar { display: flex; align-items: center; gap: 10px; font: var(--md-sys-typescale-body-small); }
     .rev-bar .progress { flex: 1; height: 8px; border-radius: 4px; }
-    @media (max-width: 860px) { .pd-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) { .pd-grid, .pd-review-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body data-page="shop" data-title-key="pd.title">
@@ -45,7 +46,7 @@
             <span data-i18n="pd.writeReview">Tulis Ulasan</span>
           </button>
         </div>
-        <div class="pd-grid" style="grid-template-columns: 0.7fr 1.3fr;">
+        <div class="pd-grid pd-review-grid">
           <div class="card card-elevated" id="revSummary"></div>
           <div class="stack" id="revList"></div>
         </div>
