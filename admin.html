@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fff8f8" />
+  <title>Admin Dashboard — Bloom</title>
+  <meta name="description" content="Panel administrasi BLOOM untuk mengelola katalog rangkaian bunga dan status pesanan." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,100,400..600;1,9..144,100,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" />
+  <script src="js/color-engine.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <style>
+    .adm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .adm-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; padding-bottom: 4px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+    .adm-tab {
+      display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: var(--md-sys-shape-corner-full);
+      border: 0; background: transparent; color: var(--md-sys-color-on-surface-variant);
+      font: var(--md-sys-typescale-label-large); cursor: pointer; transition: background-color 180ms, color 180ms;
+    }
+    .adm-tab:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
+    .adm-tab.active { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; }
+    .adm-split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    .adm-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .adm-toolbar .field { min-width: 170px; }
+    .adm-thumb { width: 52px; height: 52px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: var(--md-sys-color-surface-container); }
+    .adm-thumb .pimg { width: 100%; height: 100%; aspect-ratio: 1; }
+    .adm-prod-dlg { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; align-items: start; }
+    .adm-asset-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
+    .adm-asset-btn {
+      width: 100%; aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden;
+      background: var(--md-sys-color-surface-container); cursor: pointer; transition: transform 160ms, border-color 160ms;
+    }
+    .adm-asset-btn:hover { transform: scale(1.06); }
+    .adm-asset-btn.selected { border-color: var(--md-sys-color-primary); }
+    .adm-asset-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .adm-preview-box { position: sticky; top: 0; padding: 14px; border-radius: var(--md-sys-shape-corner-extra-large); background: var(--md-sys-color-surface-container); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .adm-upload-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .adm-upload-row .btn { padding: 0 12px; min-width: 0; font-size: 0.8125rem; flex: 1 1 auto; }
+    .adm-preview-img { width: 100%; aspect-ratio: 4 / 3; max-height: 205px; border-radius: var(--md-sys-shape-corner-large); overflow: hidden; background: var(--md-sys-color-surface-container-highest); display: grid; place-items: center; }
+    .adm-preview-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .adm-stat-row { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: center; font: var(--md-sys-typescale-body-small); }
+    .adm-inline-stock { display: inline-flex; align-items: center; gap: 6px; }
+    .adm-gal-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--md-sys-color-surface-container-high); font: var(--md-sys-typescale-label-small); }
+    .adm-gal-chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+    @media (max-width: 860px) {
+      .adm-split, .adm-prod-dlg { grid-template-columns: 1fr; }
+      .adm-asset-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+  </style>
+</head>
+<body data-page="admin" data-title-key="nav.admin">
+  <main class="page-enter">
+    <section class="page-head">
+      <div class="container">
+        <div class="adm-head">
+          <div>
+            <div class="breadcrumb">
+              <a href="index.html" data-i18n="nav.home">Beranda</a>
+              <span class="material-symbols-rounded">chevron_right</span>
+              <span data-i18n="nav.admin">Dashboard Admin</span>
+            </div>
+            <h1 class="page-title" data-mask-reveal data-i18n="nav.admin">Admin Dashboard</h1>
+          </div>
+          <div class="row row-wrap" style="gap:10px">
+            <button type="button" class="btn btn-tonal" id="addCouponTopBtn" data-ripple>
+              <span class="material-symbols-rounded">sell</span>
+              <span>Tambah Kupon</span>
+            </button>
+            <button type="button" class="btn btn-filled" id="addProductBtn" data-ripple>
+              <span class="material-symbols-rounded">add</span>
+              <span>Tambah Produk</span>
+            </button>
+          </div>
+        </div>
+
+        <nav class="adm-tabs" id="adminTabs" aria-label="Admin sections"></nav>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:16px">
+      <div class="container" id="adminPanelRoot"></div>
+    </section>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

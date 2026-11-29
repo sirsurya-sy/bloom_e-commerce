@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fff8f8" />
+  <title>Katalog — Bloom</title>
+  <meta name="description" content="Jelajahi katalog rangkaian bunga segar BLOOM berdasarkan perasaan, gaya rangkaian, dan kebutuhan momenmu." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,100,400..600;1,9..144,100,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" />
+  <script src="js/color-engine.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+</head>
+<body data-page="shop" data-title-key="cat.title">
+  <main class="page-enter">
+    <section class="page-head">
+      <div class="container">
+        <div class="breadcrumb">
+          <a href="index.html" data-i18n="nav.home">Beranda</a>
+          <span class="material-symbols-rounded">chevron_right</span>
+          <span data-i18n="nav.shop">Katalog</span>
+        </div>
+        <div class="row row-between row-wrap">
+          <div>
+            <h1 class="page-title" data-mask-reveal data-i18n="cat.title">Katalog Bunga</h1>
+            <p class="body-medium muted" id="catCount"></p>
+          </div>
+          <div class="row row-wrap">
+            <div class="field has-lead" style="min-width:220px">
+              <div class="field-box">
+                <span class="material-symbols-rounded lead-icon">search</span>
+                <input type="search" id="catSearch" placeholder=" " />
+                <label for="catSearch" data-i18n="action.search">Cari</label>
+              </div>
+            </div>
+            <div class="field" style="min-width:170px">
+              <div class="field-box has-select">
+                <select id="catSort">
+                  <option value="popular" data-i18n="cat.sortPopular">Terlaris</option>
+                  <option value="newest" data-i18n="cat.sortNewest">Terbaru</option>
+                  <option value="price_asc" data-i18n="cat.sortLow">Harga Terendah</option>
+                  <option value="price_desc" data-i18n="cat.sortHigh">Harga Tertinggi</option>
+                </select>
+                <label for="catSort" data-i18n="cat.sort">Urutkan</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack" style="margin-top:20px;gap:10px">
+          <div class="chip-row scroll" id="feelingChips"></div>
+          <div class="chip-row scroll" id="typeChips"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:8px">
+      <div class="container">
+        <div class="product-grid" id="catGrid"></div>
+        <div id="catEmpty" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/catalog.js"></script>
+</body>
+</html>

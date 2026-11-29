@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fff8f8" />
+  <title>Favorit — Bloom</title>
+  <meta name="description" content="Kumpulan rangkaian bunga favorit yang Anda simpan di BLOOM." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,100,400..600;1,9..144,100,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" />
+  <script src="js/color-engine.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+</head>
+<body data-page="wishlist" data-title-key="nav.wishlist">
+  <main class="page-enter">
+    <section class="page-head">
+      <div class="container">
+        <div class="breadcrumb">
+          <a href="index.html" data-i18n="nav.home">Beranda</a>
+          <span class="material-symbols-rounded">chevron_right</span>
+          <span data-i18n="nav.wishlist">Favorit</span>
+        </div>
+        <h1 class="page-title" data-mask-reveal data-i18n="nav.wishlist">Daftar Produk Favorit</h1>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:8px">
+      <div class="container">
+        <div class="product-grid" id="wishGrid"></div>
+        <div id="wishEmpty" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    (function (B) {
+      const { db, ui, t, i18n } = B;
+      i18n.add({
+        id: { 'wish.emptyTitle': 'Belum ada bunga favorit', 'wish.emptyText': 'Simpan rangkaian yang kamu suka agar mudah ditemukan nanti.' },
+        en: { 'wish.emptyTitle': 'No favorite flowers yet', 'wish.emptyText': 'Save arrangements you love so they are easy to find later.' },
+      });
+      function render() {
+        const grid = document.getElementById('wishGrid');
+        const empty = document.getElementById('wishEmpty');
+        if (!db.auth.current()) {
+          grid.innerHTML = '';
+          empty.hidden = false;
+          empty.innerHTML = ui.authGate({ reason: 'wish', next: 'wishlist.html' });
+          return;
+        }
+        const items = db.wishlist.ids().map((id) => db.products.get(id)).filter(Boolean);
+        if (!items.length) {
+          grid.innerHTML = '';
+          empty.hidden = false;
+          empty.innerHTML = ui.empty({ icon: 'favorite', title: t('wish.emptyTitle'), text: t('wish.emptyText'), cta: { href: 'catalog.html', label: t('action.shopNow'), icon: 'local_florist' } });
+          return;
+        }
+        empty.hidden = true;
+        grid.innerHTML = items.map((p, i) => ui.productCard(p, { i })).join('');
+      }
+      document.addEventListener('DOMContentLoaded', render);
+      document.addEventListener('bloom:change', (e) => { const k = e.detail.key || ''; if (k === 'session' || k.startsWith('wishlist')) render(); });
+      document.addEventListener('bloom:langchange', render);
+    })(window.Bloom);
+  </script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+/* ==========================================================================
+   BLOOM — Material Design 3 (Material You) Token Architecture
+   Tier 1: Reference Tokens  (--md-ref-*)
+   Tier 2: System Tokens     (--md-sys-*)
+   Tier 3: Component Tokens  (--md-<component>-*)
+   Color tokens are overwritten at runtime by js/color-engine.js
+   ========================================================================== */
+
+:root {
+  /* ---------- TIER 1: REFERENCE ---------- */
+  --md-ref-typeface-brand: 'Fraunces', 'Georgia', serif;
+  --md-ref-typeface-plain: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-ref-typeface-script: 'Corinthia', 'Snell Roundhand', 'Brush Script MT', cursive;
+
+  /* ---------- TIER 2: COLOR (Bloom Rose · Light default) ---------- */
+  --md-sys-color-primary: #8f4a5c;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffd9e1;
+  --md-sys-color-on-primary-container: #3a0a19;
+  --md-sys-color-secondary: #74565d;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #ffd9e0;
+  --md-sys-color-on-secondary-container: #2b151b;
+  --md-sys-color-tertiary: #7c5635;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #ffdcc0;
+  --md-sys-color-on-tertiary-container: #2d1600;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+  --md-sys-color-success: #2e6b43;
+  --md-sys-color-success-container: #b4f1c0;
+  --md-sys-color-on-success-container: #00210c;
+  --md-sys-color-surface: #fff8f8;
+  --md-sys-color-surface-dim: #e8d6d8;
+  --md-sys-color-surface-bright: #fff8f8;
+  --md-sys-color-on-surface: #22191b;
+  --md-sys-color-on-surface-variant: #524345;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #fff0f2;
+  --md-sys-color-surface-container: #fceaec;
+  --md-sys-color-surface-container-high: #f6e4e6;
+  --md-sys-color-surface-container-highest: #f0dee1;
+  --md-sys-color-outline: #847375;
+  --md-sys-color-outline-variant: #d6c2c4;
+  --md-sys-color-inverse-surface: #382e30;
+  --md-sys-color-inverse-on-surface: #feedef;
+  --md-sys-color-inverse-primary: #ffb1c3;
+  --md-sys-color-scrim: #000000;
+
+  /* ---------- TIER 2: TYPESCALE ---------- */
+  --md-sys-typescale-display-large: 400 clamp(2.75rem, 6vw, 3.5625rem) / 1.12 var(--md-ref-typeface-brand);
+  --md-sys-typescale-display-medium: 400 clamp(2.25rem, 4.6vw, 2.8125rem) / 1.16 var(--md-ref-typeface-brand);
+  --md-sys-typescale-display-small: 400 clamp(1.9rem, 3.6vw, 2.25rem) / 1.22 var(--md-ref-typeface-brand);
+  --md-sys-typescale-headline-large: 500 clamp(1.7rem, 3vw, 2rem) / 1.25 var(--md-ref-typeface-brand);
+  --md-sys-typescale-headline-medium: 500 1.75rem / 1.29 var(--md-ref-typeface-brand);
+  --md-sys-typescale-headline-small: 500 1.5rem / 1.33 var(--md-ref-typeface-brand);
+  --md-sys-typescale-title-large: 600 1.375rem / 1.27 var(--md-ref-typeface-plain);
+  --md-sys-typescale-title-medium: 600 1rem / 1.5 var(--md-ref-typeface-plain);
+  --md-sys-typescale-title-small: 600 0.875rem / 1.43 var(--md-ref-typeface-plain);
+  --md-sys-typescale-body-large: 400 1rem / 1.6 var(--md-ref-typeface-plain);
+  --md-sys-typescale-body-medium: 400 0.875rem / 1.55 var(--md-ref-typeface-plain);
+  --md-sys-typescale-body-small: 400 0.75rem / 1.4 var(--md-ref-typeface-plain);
+  --md-sys-typescale-label-large: 600 0.875rem / 1.43 var(--md-ref-typeface-plain);
+  --md-sys-typescale-label-medium: 600 0.75rem / 1.33 var(--md-ref-typeface-plain);
+  --md-sys-typescale-label-small: 600 0.6875rem / 1.45 var(--md-ref-typeface-plain);
+
+  /* ---------- TIER 2: SHAPE ---------- */
+  --md-sys-shape-corner-none: 0px;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-large-increased: 20px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-extra-large-increased: 32px;
+  --md-sys-shape-corner-extra-extra-large: 48px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* ---------- TIER 2: ELEVATION ---------- */
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1: 0 1px 2px rgb(0 0 0 / 0.14), 0 1px 3px 1px rgb(0 0 0 / 0.07);
+  --md-sys-elevation-level2: 0 1px 2px rgb(0 0 0 / 0.14), 0 2px 6px 2px rgb(0 0 0 / 0.08);
+  --md-sys-elevation-level3: 0 1px 3px rgb(0 0 0 / 0.14), 0 4px 8px 3px rgb(0 0 0 / 0.08);
+  --md-sys-elevation-level4: 0 2px 3px rgb(0 0 0 / 0.14), 0 6px 10px 4px rgb(0 0 0 / 0.08);
+  --md-sys-elevation-level5: 0 4px 4px rgb(0 0 0 / 0.14), 0 8px 12px 6px rgb(0 0 0 / 0.08);
+
+  /* ---------- TIER 2: STATE LAYERS ---------- */
+  --md-sys-state-hover: 0.08;
+  --md-sys-state-focus: 0.1;
+  --md-sys-state-pressed: 0.1;
+  --md-sys-state-dragged: 0.16;
+
+  /* ---------- TIER 2: MOTION ---------- */
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-standard-decelerate: cubic-bezier(0, 0, 0, 1);
+  --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  /* M3 Expressive spring approximations */
+  --md-sys-motion-spring-fast-spatial: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --md-sys-motion-spring-default-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --md-sys-motion-spring-slow-spatial: cubic-bezier(0.39, 1.29, 0.35, 0.98);
+  --md-sys-motion-spring-default-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
+
+  --md-sys-motion-duration-short1: 50ms;
+  --md-sys-motion-duration-short2: 100ms;
+  --md-sys-motion-duration-short3: 150ms;
+  --md-sys-motion-duration-short4: 200ms;
+  --md-sys-motion-duration-medium1: 250ms;
+  --md-sys-motion-duration-medium2: 300ms;
+  --md-sys-motion-duration-medium3: 350ms;
+  --md-sys-motion-duration-medium4: 400ms;
+  --md-sys-motion-duration-long1: 450ms;
+  --md-sys-motion-duration-long2: 500ms;
+  --md-sys-motion-duration-long4: 600ms;
+  --md-sys-motion-duration-extra-long2: 900ms;
+
+  /* ---------- TIER 3: COMPONENT ---------- */
+  --md-top-app-bar-height: 72px;
+  --md-nav-bar-height: 80px;
+  --md-filled-button-container-color: var(--md-sys-color-primary);
+  --md-filled-button-label-color: var(--md-sys-color-on-primary);
+  --md-tonal-button-container-color: var(--md-sys-color-secondary-container);
+  --md-tonal-button-label-color: var(--md-sys-color-on-secondary-container);
+  --md-button-height: 40px;
+  --md-button-shape: var(--md-sys-shape-corner-full);
+  --md-button-pressed-shape: var(--md-sys-shape-corner-medium);
+  --md-card-container-shape: var(--md-sys-shape-corner-extra-large);
+  --md-fab-container-color: var(--md-sys-color-primary-container);
+  --md-fab-icon-color: var(--md-sys-color-on-primary-container);
+  --md-fab-container-shape: var(--md-sys-shape-corner-large);
+  --md-dialog-container-shape: var(--md-sys-shape-corner-extra-large);
+  --md-text-field-shape: var(--md-sys-shape-corner-extra-small);
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --md-sys-elevation-level1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px 1px rgb(0 0 0 / 0.25);
+  --md-sys-elevation-level2: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 6px 2px rgb(0 0 0 / 0.25);
+  --md-sys-elevation-level3: 0 1px 3px rgb(0 0 0 / 0.4), 0 4px 8px 3px rgb(0 0 0 / 0.25);
+  --md-sys-elevation-level4: 0 2px 3px rgb(0 0 0 / 0.4), 0 6px 10px 4px rgb(0 0 0 / 0.25);
+  --md-sys-elevation-level5: 0 4px 4px rgb(0 0 0 / 0.4), 0 8px 12px 6px rgb(0 0 0 / 0.25);
+}

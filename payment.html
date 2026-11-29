@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fff8f8" />
+  <title>Pembayaran — Bloom</title>
+  <meta name="description" content="Halaman konfirmasi dan rincian pembayaran pesanan bunga BLOOM." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,100,400..600;1,9..144,100,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" />
+  <script src="js/color-engine.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+</head>
+<body data-page="cart" data-title-key="pay.title">
+  <main class="page-enter">
+    <section class="section" style="padding-top:32px">
+      <div class="container-narrow" id="payRoot"></div>
+    </section>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    (function (B) {
+      const { db, ui, t, i18n, fmt } = B;
+      i18n.add({
+        id: {
+          'pay.title': 'Pembayaran', 'pay.method': 'Metode Pembayaran', 'pay.awaiting': 'Menunggu Pembayaran', 'pay.done': 'Pembayaran Berhasil!',
+          'pay.confirmBtn': 'Konfirmasi Pembayaran', 'pay.trackBtn': 'Lacak Pesanan',
+          'pay.countdown': 'Selesaikan sebelum', 'pay.va': 'Nomor Referensi / VA',
+        },
+        en: {
+          'pay.title': 'Payment', 'pay.method': 'Payment Method', 'pay.awaiting': 'Awaiting Payment', 'pay.done': 'Payment Successful!',
+          'pay.confirmBtn': 'Confirm Payment', 'pay.trackBtn': 'Track Order',
+          'pay.countdown': 'Complete before', 'pay.va': 'Reference / VA Number',
+        },
+      });
+
+      function render() {
+        const id = ui.param('order');
+        const order = db.orders.get(id);
+        const root = document.getElementById('payRoot');
+        if (!order) {
+          root.innerHTML = ui.empty({ icon: 'receipt_long', title: t('common.notFound'), cta: { href: 'index.html', label: t('nav.home') } });
+          return;
+        }
+        if (order.userId && !order.seeded && !ui.requireAuth()) return;
+        const paid = order.status !== 'awaiting_payment';
+        root.innerHTML = `
+          <div class="card card-elevated stack" style="gap:18px;padding:clamp(24px,4vw,40px)">
+            <div class="row row-between row-wrap">
+              <div>
+                <div class="label-medium muted">Order ID: ${ui.esc(order.id)}</div>
+                <h1 class="headline-large">${paid ? t('pay.done') : t('pay.awaiting')}</h1>
+              </div>
+              ${ui.statusPill(order.status)}
+            </div>
+
+            <div class="card card-filled soft stack" style="gap:8px;padding:18px">
+              <div class="row row-between"><span class="muted">${t('pay.method')}</span><strong>${t('pay.' + order.payment.method)}</strong></div>
+              <div class="row row-between"><span class="muted">${t('pay.va')}</span><code>${ui.esc(order.payment.ref || order.id)}</code></div>
+              <div class="row row-between title-large"><span>${t('common.total')}</span><span style="color:var(--md-sys-color-primary)">${fmt.price(order.total)}</span></div>
+              ${!paid && order.payment.expiresAt ? `<div class="body-small muted">${t('pay.countdown')}: ${fmt.dateTime(order.payment.expiresAt)}</div>` : ''}
+            </div>
+
+            <div class="row row-wrap" style="gap:12px">
+              ${!paid ? `<button type="button" class="btn btn-filled btn-lg" id="confirmPayBtn" data-ripple><span class="material-symbols-rounded">check_circle</span><span>${t('pay.confirmBtn')}</span></button>` : ''}
+              <a href="tracking.html?order=${encodeURIComponent(order.id)}" class="btn ${paid ? 'btn-filled' : 'btn-tonal'} btn-lg" data-ripple>
+                <span class="material-symbols-rounded">package_2</span>
+                <span>${t('pay.trackBtn')}</span>
+              </a>
+            </div>
+          </div>`;
+
+        document.getElementById('confirmPayBtn')?.addEventListener('click', () => {
+          db.orders.pay(order.id);
+          ui.confetti();
+          ui.snackbar(t('pay.done'), { icon: 'celebration' });
+          render();
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', render);
+      document.addEventListener('bloom:langchange', render);
+    })(window.Bloom);
+  </script>
+</body>
+</html>

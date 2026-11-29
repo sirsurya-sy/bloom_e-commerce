@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fff8f8" />
+  <title>BLOOM — Every Flower Has a Feeling</title>
+  <meta name="description" content="BLOOM adalah toko bunga yang menghadirkan rangkaian penuh makna untuk setiap momen. Every Flower Has a Feeling." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Corinthia:wght@400;700&family=Fraunces:ital,opsz,SOFT,wght@0,9..144,100,400..600;1,9..144,100,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" />
+
+  <script src="js/color-engine.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/home.css" />
+</head>
+<body data-page="home" data-title-key="home.title">
+  <main class="page-enter">
+    <!-- 1. Editorial Hero with Mood Switcher (Expanded) -->
+    <section class="hero-editorial">
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hero-blob b1"></div>
+        <div class="hero-blob b2"></div>
+        <div class="hero-shapes" id="heroShapes"></div>
+      </div>
+      <div class="container hero-wide">
+        <div class="hero-head center">
+          <h1 class="display-large hero-title reveal" style="--i:0" data-i18n-html="home.headline">
+            Every Flower Has a <span class="italic-accent">Feeling.</span>
+          </h1>
+          <p class="body-large muted hero-sub" data-mask-reveal data-mask-delay="280" data-i18n="home.sub">
+            BLOOM bukan sekadar toko bunga. Kami percaya setiap rangkaian memiliki cerita untuk menyampaikan cinta, terima kasih, kebahagiaan, dan perhatian tanpa perlu banyak kata.
+          </p>
+          <div class="row row-wrap hero-cta reveal" style="--i:2;justify-content:center">
+            <a href="catalog.html" class="btn btn-filled btn-lg" data-ripple>
+              <span class="material-symbols-rounded">local_florist</span>
+              <span data-i18n="action.shopNow">Belanja Sekarang</span>
+            </a>
+            <a href="#matcher" class="btn btn-tonal btn-lg" data-ripple>
+              <span class="material-symbols-rounded">auto_awesome</span>
+              <span data-i18n="home.buildBouquet">Rangkai Buketmu</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Floral Marquee Ribbon -->
+    <div class="marquee-band" aria-hidden="true">
+      <div class="marquee-track" id="bloomMarqueeTrack">
+        <div class="marquee-group">
+          <span>Every Flower Has a Feeling</span><span class="dot">✦</span>
+          <span>Thoughtfulness</span><span class="dot">✦</span>
+          <span>Elegance</span><span class="dot">✦</span>
+          <span>Creativity</span><span class="dot">✦</span>
+          <span>Emotion</span><span class="dot">✦</span>
+          <span>Connection</span><span class="dot">✦</span>
+        </div>
+        <div class="marquee-group">
+          <span>Every Flower Has a Feeling</span><span class="dot">✦</span>
+          <span>Thoughtfulness</span><span class="dot">✦</span>
+          <span>Elegance</span><span class="dot">✦</span>
+          <span>Creativity</span><span class="dot">✦</span>
+          <span>Emotion</span><span class="dot">✦</span>
+          <span>Connection</span><span class="dot">✦</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2.5 Orbital Arrangement Anatomy Section (Inspired by Reference Image 2) -->
+    <section id="anatomy" class="section anatomy-section">
+      <div class="anatomy-ribbon" aria-hidden="true">
+        <svg id="anatomyWaveSvg" viewBox="0 0 1440 600" preserveAspectRatio="none">
+          <path id="anatomyWavePath" d="M -120 140 C 80 10, 220 520, 440 270 C 640 40, 780 540, 1000 250 C 1200 10, 1340 500, 1560 280" fill="none" stroke="var(--md-sys-color-primary-container)" stroke-width="82" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="container hero-wide">
+        <div class="section-head center" style="justify-content:center;text-align:center;margin-bottom:40px">
+          <h2 class="section-title" style="margin-inline:auto;max-width:22ch" data-mask-reveal data-i18n="home.anatomyTitle">Mengapa Rangkaian BLOOM Berbeda?</h2>
+        </div>
+        <div class="anatomy-stage" id="anatomyStage"></div>
+      </div>
+    </section>
+
+    <!-- 3. Interactive Quick Bouquet Matcher (Customizer) -->
+    <section id="matcher" class="section tinted">
+      <div class="container">
+        <div class="matcher-shell card card-filled soft">
+          <div class="matcher-controls stack" style="gap:22px">
+            <div class="matcher-head-row">
+              <h2 class="headline-large" data-mask-reveal data-i18n="home.matcherTitle">Temukan Rangkaian yang Tepat</h2>
+              <svg class="scroll-scribble scribble-matcher-arrow" id="matcherScribble" data-scroll-scribble data-scribble-mode="arrow" viewBox="0 0 180 96" aria-hidden="true">
+                <path class="scribble-stroke" data-seg="0,0.78" d="M 10 56 C 48 16, 86 24, 64 56 C 46 80, 38 42, 74 34 C 110 26, 146 42, 166 64" />
+                <path class="scribble-stroke" data-seg="0.62,1" d="M 142 62 L 168 67 L 161 41" />
+              </svg>
+            </div>
+            <div>
+              <div class="label-large" style="margin-bottom:8px" data-i18n="home.matcherStep1">1. Perasaan yang Ingin Disampaikan</div>
+              <div class="chip-row" id="matcherFeelings"></div>
+            </div>
+            <div>
+              <div class="label-large" style="margin-bottom:8px" data-i18n="home.matcherStep2">2. Gaya Rangkaian</div>
+              <div class="chip-row" id="matcherTypes"></div>
+            </div>
+            <div>
+              <div class="label-large" style="margin-bottom:8px" data-i18n="home.matcherStep3">3. Ukuran</div>
+              <div class="segmented" id="matcherSizes"></div>
+            </div>
+          </div>
+          <div class="matcher-result" id="matcherResult"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Horizontal Draggable Bestsellers Showcase -->
+    <section id="featured" class="section featured-drag-section">
+      <div class="container">
+        <div class="section-head">
+          <div class="title-with-scribble">
+            <h2 class="section-title" data-mask-reveal data-i18n="home.featuredTitle">Rangkaian Terlaris</h2>
+            <svg class="scroll-scribble scribble-loop-dot" id="featuredScribble" data-scroll-scribble data-scribble-mode="float" viewBox="0 0 190 76" aria-hidden="true">
+              <path class="scribble-stroke" data-seg="0,0.92" d="M 14 48 C 52 20, 114 14, 112 36 C 110 56, 72 60, 78 46 C 84 32, 134 26, 168 42" />
+              <circle class="scribble-dot" cx="176" cy="18" r="8" />
+            </svg>
+          </div>
+          <div class="row" style="gap:8px">
+            <button type="button" class="icon-btn outlined" id="dragPrevBtn" aria-label="Previous" data-ripple><span class="material-symbols-rounded">arrow_back</span></button>
+            <button type="button" class="icon-btn outlined" id="dragNextBtn" aria-label="Next" data-ripple><span class="material-symbols-rounded">arrow_forward</span></button>
+            <a href="catalog.html?sort=popular" class="btn btn-tonal" data-ripple>
+              <span data-i18n="action.viewAll">Lihat semua</span>
+              <span class="material-symbols-rounded">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="drag-viewport" id="featuredViewport">
+        <div class="drag-track" id="featuredTrack"></div>
+        <div class="drag-cursor-pill" id="dragCursorPill" aria-hidden="true">
+          <span class="drag-diamond"></span>
+          <span>DRAG</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Brand Story & Values Manifesto -->
+    <section id="story" class="section tinted">
+      <div class="container story-grid">
+        <div class="story-card card card-tertiary reveal from-left">
+          <h2 class="display-small" style="margin-bottom:16px" data-mask-reveal data-mask-delay="140" data-i18n="home.storyTitle">The Art of Expressing Feelings Through Flowers.</h2>
+          <p class="body-large" style="opacity:.9" data-mask-reveal data-mask-delay="320" data-i18n="home.storyBody1">
+            BLOOM hadir dari keyakinan sederhana: terkadang perasaan terindah tidak selalu membutuhkan kata-kata. Cukup biarkan bunga yang menyampaikannya.
+          </p>
+          <p class="body-medium" style="margin-top:12px;opacity:.85" data-mask-reveal data-mask-delay="520" data-i18n="home.storyBody2">
+            Setiap buket dirangkai dengan penuh perhatian terhadap detail, memadukan kesegaran bunga pilihan dengan estetika yang hangat dan elegan.
+          </p>
+        </div>
+        <div id="values" class="values-manifesto"></div>
+      </div>
+    </section>
+
+    <!-- 6. FAQ -->
+    <section id="faq" class="section">
+      <div class="container-narrow">
+        <div class="section-head faq-head" style="justify-content:center;text-align:center;flex-direction:column;align-items:center;gap:10px">
+          <h2 class="section-title" style="margin-inline:auto" data-mask-reveal data-i18n="home.faqTitle">Pertanyaan Umum</h2>
+          <svg class="scroll-scribble scribble-arc-dot" id="faqScribble" data-scroll-scribble data-scribble-mode="arc" viewBox="0 0 280 34" aria-hidden="true">
+            <path class="scribble-stroke" data-seg="0,0.9" d="M 14 24 Q 118 6 226 19" />
+            <circle class="scribble-dot" cx="262" cy="17" r="7.5" />
+          </svg>
+        </div>
+        <div class="stack" id="faqList"></div>
+      </div>
+    </section>
+
+    <!-- 7.5 Curved Wave Marquee & Customer Reviews (Inspired by Reference Image 1) -->
+    <section id="reviews-wave" class="wave-reviews-section">
+      <div class="wave-top-curve" aria-hidden="true"></div>
+      <svg class="wave-svg" id="reviewsWaveSvg" viewBox="0 0 1440 480" preserveAspectRatio="none" aria-hidden="true">
+        <path id="bloomWavePath" d="M -120 40 C 140 40, 210 385, 560 395 C 920 405, 1120 195, 1340 215 C 1460 226, 1520 330, 1620 350" fill="none" stroke="var(--md-sys-color-primary-container)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" />
+        <text class="wave-svg-text" dy="7">
+          <textPath href="#bloomWavePath" id="waveTextPath" startOffset="0%">
+            ✦ BLOOM ✦ Every Flower Has a Feeling ✦ Dirangkai Penuh Perhatian ✦ BLOOM ✦ Every Flower Has a Feeling ✦ Dirangkai Penuh Perhatian ✦ BLOOM ✦ Every Flower Has a Feeling ✦ Dirangkai Penuh Perhatian ✦ BLOOM ✦ Every Flower Has a Feeling ✦ Dirangkai Penuh Perhatian ✦
+          </textPath>
+        </text>
+      </svg>
+
+      <div class="container wave-head center">
+        <h2 class="display-small wave-title">
+          <span data-mask-reveal data-i18n="home.waveTitle">Bunga yang Berbicara — Hati yang Merasakan Kehangatannya!</span>
+          <svg class="wave-sparks" id="waveSparksSvg" viewBox="0 0 64 64" aria-hidden="true">
+            <line class="wave-spark-line" x1="10" y1="26" x2="32" y2="6" />
+            <line class="wave-spark-line" x1="16" y1="39" x2="50" y2="23" />
+            <line class="wave-spark-line" x1="15" y1="53" x2="48" y2="49" />
+          </svg>
+        </h2>
+      </div>
+
+      <div class="container wave-cards-grid" id="waveReviewsGrid"></div>
+    </section>
+
+    <!-- 8. Pre-Footer Editorial CTA Banner -->
+    <section class="pre-footer-cta">
+      <div class="container pre-footer-inner">
+        <div>
+          <h2 class="display-medium" style="max-width:16ch" data-mask-reveal data-i18n="home.ctaHeadline">Siap menyampaikan perasaan hari ini?</h2>
+        </div>
+        <svg class="scroll-scribble scribble-cta-arrow" id="ctaScribble" data-scroll-scribble data-scribble-mode="arrow" viewBox="0 0 380 100" aria-hidden="true">
+          <path class="scribble-stroke" data-seg="0,0.8" d="M 10 56 C 68 18, 128 16, 108 52 C 92 78, 66 56, 104 38 C 180 4, 286 24, 362 50" />
+          <path class="scribble-stroke" data-seg="0.68,1" d="M 332 31 L 365 50 L 334 69" />
+        </svg>
+        <a href="catalog.html" class="btn btn-filled btn-xl pre-footer-btn reveal from-right" data-ripple>
+          <span data-i18n="action.shopNow">Belanja Sekarang</span>
+          <span class="material-symbols-rounded">arrow_forward</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>
