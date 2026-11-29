@@ -1,246 +1,134 @@
 # BLOOM
 
-**Toko bunga digital untuk menyampaikan perasaan.** BLOOM adalah prototipe toko bunga responsif yang membantu pengunjung menemukan rangkaian, menyimpan produk favorit, dan mencoba alur pemesanan dari awal hingga pelacakan.
+**Toko bunga digital untuk menyampaikan perasaan.** BLOOM adalah aplikasi e-commerce toko bunga responsif dengan desain Material You, dukungan bilingual (Indonesia/English), backend REST API (Hono + TypeScript), dan database PostgreSQL (Neon / PGlite).
 
 > **Website live:** [https://bloom-kappa-two.vercel.app/](https://bloom-kappa-two.vercel.app/)
-> **Catatan:** Website ini merupakan simulasi sisi-klien. Jangan gunakan data pribadi atau informasi pembayaran nyata.
+> **Catatan:** Pembayaran dan pelacakan kurir merupakan simulasi internal backend untuk keperluan pembelajaran/portofolio (tidak memproses uang sungguhan).
 
 ## Daftar Isi
 
-- [Tentang BLOOM](#tentang-bloom)
 - [Fitur](#fitur)
-- [Panduan Penggunaan](#panduan-penggunaan)
-- [Panduan Admin Demo](#panduan-admin-demo)
-- [Halaman Website](#halaman-website)
-- [Teknologi dan Penyimpanan Data](#teknologi-dan-penyimpanan-data)
+- [Arsitektur & Tech Stack (Gratis Rp 0)](#arsitektur--tech-stack-gratis-rp-0)
 - [Menjalankan Secara Lokal](#menjalankan-secara-lokal)
+- [Panduan Setup Manual & Deploy Gratis ke Vercel](#panduan-setup-manual--deploy-gratis-ke-vercel)
 - [Pengujian](#pengujian)
 - [Struktur Proyek](#struktur-proyek)
-- [Batasan dan Keamanan](#batasan-dan-keamanan)
-
-## Tentang BLOOM
-
-BLOOM menyajikan katalog rangkaian bunga berdasarkan jenis dan suasana, seperti cinta, rasa syukur, kebahagiaan, perhatian, perayaan, dan simpati. Pengunjung dapat melihat detail produk, memilih ukuran, menyimpan favorit, mengelola keranjang, lalu mencoba checkout dan pelacakan pesanan.
-
-Antarmuka tersedia dalam bahasa Indonesia dan Inggris. Preferensi bahasa serta tema disimpan di browser. Website dibuat menggunakan HTML, CSS, dan JavaScript tanpa framework maupun proses build.
 
 ## Fitur
 
-### Pengalaman belanja
+### Pengalaman Belanja
+- Beranda editorial dengan pencari rangkaian berdasarkan suasana (*feeling*), tipe, dan ukuran (`S`, `M`, `L`).
+- Katalog dengan pencarian, filter perasaan & jenis rangkaian, serta pengurutan.
+- Halaman detail produk dengan galeri, harga per ukuran, produk terkait, dan ulasan terverifikasi (*verified buyer*).
+- Keranjang belanja dan wishlist yang tersimpan di PostgreSQL per akun pengguna.
+- Checkout transaksional dengan validasi stok & kupon (`BLOOM10`, `FIRSTBLOOM`, `FREESHIP`) di server serta dukungan `Idempotency-Key`.
+- Pembayaran simulasi dan pelacakan pesanan (*tracking*) dengan progres otomatis berbasis jadwal di server serta penyamaran PII untuk akses publik.
 
-- Beranda dengan produk pilihan dan pencari rangkaian berdasarkan suasana.
-- Katalog dengan pencarian, filter suasana dan jenis rangkaian, serta pengurutan produk.
-- Halaman detail dengan deskripsi, ukuran, harga, produk terkait, dan ulasan.
-- Ukuran produk S, M, dan L dengan penyesuaian harga.
-- Keranjang belanja dengan pengaturan jumlah dan ringkasan harga.
-- Wishlist untuk menyimpan produk favorit.
-- Checkout demo dengan data penerima, pesan kartu ucapan, pilihan pengiriman, metode pembayaran, dan kupon.
-- Halaman pembayaran demo, riwayat pesanan, dan pelacakan dengan linimasa status.
+### Administrasi & Keamanan
+- Autentikasi session berbasis cookie `httpOnly` + `SameSite=Lax` dengan password hashing `scrypt`.
+- Rate limiting berbasis database untuk endpoint login & registrasi.
+- Dashboard Admin ([`public/admin.html`](public/admin.html)) dengan otorisasi peran di server (`admin` vs `customer`) untuk mengelola produk, upload foto, pesanan, kurir/tracking, kupon, pengguna, dan ulasan.
+- Preferensi tema warna dinamis Material You dan bahasa tetap disimpan lokal di browser (`localStorage` kunci `bloom.prefs`).
 
-### Pengaturan dan administrasi
+## Arsitektur & Tech Stack (Gratis Rp 0)
 
-- Bahasa antarmuka Indonesia dan Inggris.
-- Preferensi tema dan warna yang tersimpan di browser.
-- Dashboard admin demo untuk mengelola produk, pesanan, promosi/kupon, pelanggan, dan ulasan.
-- Data contoh produk dan ulasan yang diinisialisasi pada browser saat website pertama kali dibuka.
-
-## Panduan Penggunaan
-
-### 1. Buka website
-
-Kunjungi [bloom-kappa-two.vercel.app](https://bloom-kappa-two.vercel.app/) melalui browser desktop atau ponsel. Gunakan menu navigasi untuk membuka beranda, katalog, wishlist, keranjang, dan fitur lainnya.
-
-### 2. Temukan rangkaian
-
-1. Buka [Katalog](https://bloom-kappa-two.vercel.app/catalog.html) atau gunakan pencari rangkaian di beranda.
-2. Masukkan nama bunga atau kata kunci pada kolom pencarian.
-3. Gunakan filter suasana dan jenis rangkaian untuk mempersempit pilihan.
-4. Ubah urutan produk, misalnya berdasarkan harga atau popularitas.
-5. Pilih kartu produk untuk melihat detail.
-
-### 3. Pilih produk dan simpan keinginan
-
-1. Pada halaman produk, pilih ukuran yang tersedia dan jumlah rangkaian.
-2. Tekan **Tambah ke Keranjang** untuk memasukkan produk ke keranjang.
-3. Gunakan tombol wishlist pada produk untuk menyimpan atau menghapusnya dari daftar favorit.
-4. Buka [Keranjang](https://bloom-kappa-two.vercel.app/cart.html) untuk memeriksa item, mengubah jumlah, atau menghapus produk.
-
-### 4. Daftar atau masuk
-
-Pembuatan pesanan dan akses ke beberapa halaman memerlukan akun demo.
-
-- Pengunjung baru dapat membuat akun melalui [Daftar](https://bloom-kappa-two.vercel.app/register.html). Isi nama, email, nomor telepon, dan kata sandi minimal 6 karakter.
-- Jika sudah memiliki akun pada browser yang sama, masuk melalui [Login](https://bloom-kappa-two.vercel.app/login.html).
-- Akun demo hanya tersimpan di browser dan origin website tersebut. Akun tidak dibagikan atau disinkronkan ke perangkat lain.
-
-### 5. Selesaikan checkout
-
-1. Dari keranjang, pilih **Checkout**.
-2. Isi nama penerima, nomor telepon, alamat, kota, dan kode pos. Pesan kartu ucapan bersifat opsional.
-3. Pilih metode pengiriman:
-   - **Reguler:** biaya dasar Rp25.000; gratis untuk subtotal minimal Rp500.000.
-   - **Express 3 Jam:** Rp45.000.
-   - **Ambil di Toko:** tanpa biaya pengiriman.
-4. Pilih metode pembayaran demo: transfer bank/virtual account, e-wallet, QRIS, kartu, atau COD.
-5. Opsional, masukkan salah satu kode promo berikut pada ringkasan checkout:
-   - `BLOOM10` — diskon 10%.
-   - `FIRSTBLOOM` — potongan Rp50.000 dengan minimum pembelian Rp300.000.
-   - `FREESHIP` — kupon gratis ongkir.
-6. Tinjau total, kemudian tekan **Buat Pesanan**.
-
-Nilai pengiriman dan promo adalah aturan demo yang tertanam pada source. Periksa ringkasan checkout untuk total akhir.
-
-### 6. Konfirmasi pembayaran dan lacak pesanan
-
-Setelah checkout, website membuka halaman pembayaran yang menampilkan ID pesanan dan status. Tekan **Konfirmasi Pembayaran** untuk menyimulasikan pembayaran berhasil; tombol ini tidak memproses uang.
-
-- Buka [Pesanan Saya](https://bloom-kappa-two.vercel.app/orders.html) untuk melihat pesanan pada akun browser yang sedang digunakan.
-- Buka [Lacak Pesanan](https://bloom-kappa-two.vercel.app/tracking.html), lalu masukkan ID pesanan atau nomor resi yang ditampilkan.
-- Status dan pergerakan pengiriman merupakan data simulasi, bukan informasi kurir sungguhan.
-
-### 7. Ubah bahasa atau tampilan
-
-Gunakan tombol bahasa pada header untuk berganti antara Indonesia dan English. Tombol tema menyediakan mode terang/gelap; menu **Tema & warna** juga menyediakan pilihan mengikuti sistem, warna kustom, dan pengaturan ulang warna. Preferensi disimpan secara lokal pada browser.
-
-## Panduan Admin Demo
-
-Pada browser/origin yang baru, BLOOM menyediakan akun admin demo:
-
-| Kolom | Nilai |
-| --- | --- |
-| Email | `admin@bloom.id` |
-| Kata sandi | `admin123` |
-
-Cara membuka dashboard:
-
-1. Masuk menggunakan akun admin demo di [halaman login](https://bloom-kappa-two.vercel.app/login.html).
-2. Buka [Dashboard Admin](https://bloom-kappa-two.vercel.app/admin.html).
-3. Gunakan tab dashboard untuk meninjau dan mengelola data demo, seperti produk, pesanan, kupon, pelanggan, atau ulasan.
-
-Perubahan admin hanya memengaruhi penyimpanan browser tersebut. Kredensial ini bersifat publik untuk keperluan demonstrasi, bukan akun rahasia atau autentikasi yang aman untuk produksi.
-
-## Halaman Website
-
-| Halaman | Source | Website live |
-| --- | --- | --- |
-| Beranda | [`index.html`](index.html) | [Buka](https://bloom-kappa-two.vercel.app/index.html) |
-| Katalog | [`catalog.html`](catalog.html) | [Buka](https://bloom-kappa-two.vercel.app/catalog.html) |
-| Detail produk | [`product.html`](product.html) | [Buka contoh produk](https://bloom-kappa-two.vercel.app/product.html?id=p01) |
-| Wishlist | [`wishlist.html`](wishlist.html) | [Buka](https://bloom-kappa-two.vercel.app/wishlist.html) |
-| Keranjang | [`cart.html`](cart.html) | [Buka](https://bloom-kappa-two.vercel.app/cart.html) |
-| Checkout | [`checkout.html`](checkout.html) | [Buka](https://bloom-kappa-two.vercel.app/checkout.html) |
-| Pembayaran | [`payment.html`](payment.html) | [Buka](https://bloom-kappa-two.vercel.app/payment.html) |
-| Riwayat pesanan | [`orders.html`](orders.html) | [Buka](https://bloom-kappa-two.vercel.app/orders.html) |
-| Pelacakan | [`tracking.html`](tracking.html) | [Buka](https://bloom-kappa-two.vercel.app/tracking.html) |
-| Login | [`login.html`](login.html) | [Buka](https://bloom-kappa-two.vercel.app/login.html) |
-| Daftar | [`register.html`](register.html) | [Buka](https://bloom-kappa-two.vercel.app/register.html) |
-| Admin | [`admin.html`](admin.html) | [Buka](https://bloom-kappa-two.vercel.app/admin.html) |
-
-Halaman checkout, pesanan, dan admin dapat mengarahkan pengunjung yang belum masuk ke halaman login.
-
-## Teknologi dan Penyimpanan Data
-
-- **Frontend:** HTML5, CSS3, JavaScript vanilla.
-- **Penyimpanan:** `localStorage` browser dengan awalan kunci `bloom.`.
-- **Data awal:** katalog, ulasan, dan pesanan contoh berada di [`js/data.js`](js/data.js); aturan data dan alur demo berada di [`js/store.js`](js/store.js).
-- **Tampilan:** token desain dan komponen bersama berada di folder [`css/`](css/).
-- **Font dan ikon:** font serta Material Symbols dimuat dari Google Fonts; koneksi internet diperlukan agar aset eksternal tersebut tersedia.
-- **Build:** tidak memerlukan instalasi paket, bundler, atau proses kompilasi.
-
-Data lokal terpisah berdasarkan browser dan alamat website. Data di `localhost`, domain Vercel, profil browser berbeda, dan perangkat berbeda tidak otomatis sama.
-
-### Menghapus data demo pada browser
-
-Untuk mengatur ulang data BLOOM pada origin yang sedang dibuka, buka Developer Tools browser (biasanya `F12`), pilih Console, lalu jalankan:
-
-```js
-Object.keys(localStorage)
-  .filter((key) => key.startsWith('bloom.'))
-  .forEach((key) => localStorage.removeItem(key));
-location.reload();
-```
-
-Tindakan ini menghapus akun demo, wishlist, keranjang, preferensi, serta perubahan pesanan/produk pada browser dan origin tersebut. Data di origin atau perangkat lain tidak terpengaruh.
+- **Frontend:** Vanilla HTML5, CSS3 (Material You tokens), JavaScript (`public/`).
+- **Backend API:** [Hono](https://hono.dev/) (TypeScript) dengan validasi [Zod](https://zod.dev/), berjalan di Vercel Serverless Functions (`api/index.ts`) dan Node.js lokal (`server/dev.ts`).
+- **Database & ORM:** PostgreSQL dengan [Drizzle ORM](https://orm.drizzle.team/):
+  - **Produksi:** **Neon Serverless Postgres** (paket Free, tanpa kartu kredit).
+  - **Lokal & Pengujian:** **PGlite** (`@electric-sql/pglite`) otomatis di `.data/bloom-pg` jika `DATABASE_URL` kosong.
+- **Upload Foto Produk:** **Vercel Blob** (paket Hobby, tanpa kartu kredit) di produksi, dan folder lokal `.data/uploads` di pengembangan lokal.
 
 ## Menjalankan Secara Lokal
 
-Tidak diperlukan instalasi dependency.
+Prasyarat: **Node.js 20+** dan **npm**. Tidak perlu menginstal PostgreSQL terpisah karena server lokal otomatis menjalankan PostgreSQL tertanam (PGlite) dan mengisi data awal (*seed*).
 
-### Opsi 1: Python pada Windows
+1. Instal dependensi:
 
-1. Buka PowerShell pada folder proyek.
-2. Jalankan server statis:
-
-   ```powershell
-   py -m http.server 8000
+   ```bash
+   npm install
    ```
 
-3. Buka [http://localhost:8000](http://localhost:8000) di browser.
-4. Untuk menghentikan server, tekan `Ctrl+C` pada PowerShell.
+2. Jalankan server pengembangan fullstack:
 
-Jika perintah `py` tidak tersedia, instal Python atau gunakan ekstensi **Live Server** di VS Code: klik kanan `index.html`, lalu pilih **Open with Live Server**.
+   ```bash
+   npm run dev
+   ```
 
-> Jalankan melalui server HTTP, bukan dengan membuka file HTML langsung (`file://`), agar navigasi dan penyimpanan browser bekerja konsisten.
+3. Buka [http://localhost:3000](http://localhost:3000).
+   - Saat dijalankan lokal tanpa `ADMIN_PASSWORD`, akun admin dev otomatis dibuat:
+     - Email: `admin@bloom.id`
+     - Kata sandi dev lokal akan dicetak di terminal saat server menyala (default dev: `bloom-dev-admin-2026`).
+
+### Perintah NPM Lainnya
+
+```bash
+npm run typecheck   # Cek tipe TypeScript
+npm test            # Jalankan seluruh automated tests (Vitest + in-memory PGlite)
+npm run db:generate # Generate migrasi SQL Drizzle baru
+npm run db:migrate  # Jalankan migrasi SQL ke DATABASE_URL (atau .data/bloom-pg)
+npm run db:seed     # Jalankan seed data secara manual
+```
+
+## Panduan Setup Manual & Deploy Gratis ke Vercel
+
+1. **Buat Database Neon (Rp 0, tanpa kartu kredit):**
+   - Daftar di [neon.tech](https://neon.tech) dan buat project PostgreSQL baru.
+   - Salin connection string `DATABASE_URL` (format `postgres://...`).
+2. **Jalankan Migrasi ke Neon (sekali dari laptop Anda):**
+   - Buat file `.env` berdasarkan `.env.example`, isi `DATABASE_URL` dan `ADMIN_PASSWORD` yang kuat.
+   - Jalankan:
+     ```bash
+     npm run db:migrate
+     ```
+   - *(Opsional)* Jalankan `npm run db:seed` sekarang, atau biarkan API Vercel melakukan seeding awal otomatis saat request pertama tiba (selama `ADMIN_PASSWORD` sudah diset di Vercel).
+3. **Buat Vercel Blob Store (Rp 0, tanpa kartu kredit):**
+   - Di Dashboard Project Vercel -> tab **Storage** -> **Create Database** -> pilih **Blob** (akses **Public**) -> **Connect to Project**.
+   - Vercel otomatis menambahkan `BLOB_STORE_ID` & `BLOB_WEBHOOK_PUBLIC_KEY` (OIDC) atau `BLOB_READ_WRITE_TOKEN` ke Environment Variables project Anda.
+4. **Set Environment Variables di Vercel Dashboard -> Settings -> Environment Variables:**
+   - `DATABASE_URL` = connection string Neon Anda
+   - `ADMIN_EMAIL` = email admin pilihan Anda (misal `admin@bloom.id`)
+   - `ADMIN_PASSWORD` = password admin yang kuat (**jangan** gunakan password demo lokal)
+   - Variabel Blob (`BLOB_STORE_ID` / `BLOB_READ_WRITE_TOKEN`) = otomatis terisi saat Blob Store dihubungkan
+5. **Pastikan Setting Build di Vercel:**
+   - **Framework Preset:** `Other` (sudah diatur di `vercel.json` bersama `outputDirectory: "public"` dan rewrite `/api/(.*)` -> `/api/index.ts`).
+   - Push perubahan ke GitHub (`git push`), maka Vercel akan otomatis build dan deploy.
+
+> **Catatan aturan Vercel Hobby:** Paket gratis Vercel Hobby hanya ditujukan untuk penggunaan non-komersial (proyek sekolah/SAS, portofolio, dan pembelajaran).
 
 ## Pengujian
 
-Ringkasan dari pengujian deployment pada **29 November 2026**:
+Jalankan test suite terintegrasi (menggunakan in-memory PGlite PostgreSQL + Hono HTTP test):
 
-- **20/20** skenario fungsional lulus setelah retest untuk navigasi menu dan alur pembayaran/pesanan.
-- **48/48** pemeriksaan responsif lulus: 12 halaman pada lebar 360, 768, 1024, dan 1440 piksel setelah font dan layout selesai dimuat.
-- Pengukuran terlalu dini sempat menunjukkan overflow sesaat pada halaman produk di 360 piksel sebelum font selesai dimuat; layout stabil tidak menunjukkan overflow.
-- Lighthouse, pengukuran kontras numerik, screen reader, dan sesi tiga calon pengguna belum menghasilkan bukti lulus.
-
-Lihat [laporan pengujian](report/Pengujian.docx) dan [dokumen riset](report/Riset.docx) untuk cakupan, status, batasan, dan catatan pengujian selengkapnya.
+```bash
+npm run typecheck
+npm test
+```
 
 ## Struktur Proyek
 
 ```text
 .
-├── assets/
-│   ├── featured/          # Gambar banner/unggulan
-│   └── products/          # Gambar produk
-├── css/
-│   ├── tokens.css         # Token warna, tipografi, dan tema
-│   ├── base.css           # Layout dan komponen bersama
-│   ├── home.css           # Gaya halaman beranda
-│   └── styles.css         # Gaya halaman dan storefront
-├── js/
-│   ├── data.js            # Katalog, ulasan, dan data contoh
-│   ├── store.js           # Penyimpanan lokal dan aturan demo
-│   ├── i18n.js            # Bahasa Indonesia/Inggris
-│   ├── color-engine.js    # Preferensi tema dan warna
-│   ├── ui.js              # Helper UI dan navigasi bersama
-│   ├── home.js            # Interaksi beranda
-│   ├── catalog.js         # Pencarian/filter katalog
-│   ├── product.js         # Detail produk dan ulasan
-│   ├── admin.js           # Logika dashboard admin
-│   ├── app.js             # Perilaku aplikasi bersama
-│   └── motion.js          # Efek gerak dan interaksi
-├── report/
-│   ├── Pengujian.docx     # Laporan pengujian
-│   └── Riset.docx         # Dokumen riset dan desain
-├── index.html
-├── catalog.html
-├── product.html
-├── cart.html
-├── checkout.html
-├── payment.html
-├── orders.html
-├── tracking.html
-├── wishlist.html
-├── login.html
-├── register.html
-├── admin.html
-└── README.md
+├── api/
+│   └── index.ts          # Entrypoint Vercel Serverless Function (Hono + Neon + Vercel Blob)
+├── drizzle/              # File migrasi SQL PostgreSQL (Drizzle Kit)
+├── public/               # Aset frontend statis (dilayani CDN Vercel & serveStatic lokal)
+│   ├── assets/           # Foto banner dan produk bawaan
+│   ├── css/              # Token Material You dan gaya halaman
+│   ├── js/               # Layer API klien (store.js), UI, i18n, animasi
+│   └── *.html            # 12 halaman storefront & admin
+├── server/
+│   ├── db/               # Skema Drizzle, konektor Neon & PGlite, migrasi, seed
+│   ├── lib/              # Auth/scrypt, pricing, tracking sync, rate-limit, storage
+│   ├── middleware/       # Session cookie & RBAC (requireAuth, requireAdmin)
+│   ├── routes/           # Endpoint REST /api/*
+│   ├── app.ts            # Factory aplikasi Hono
+│   ├── fullstack.ts      # Pembungkus static + API untuk server Node lokal & E2E
+│   └── dev.ts            # Server lokal pengembangan
+├── tests/                # Unit & integration tests (Vitest + PGlite)
+├── .env.example          # Template environment variables
+├── drizzle.config.ts     # Konfigurasi Drizzle Kit
+├── package.json
+├── SPEC.md               # Spesifikasi teknis arsitektur fullstack
+└── vercel.json           # Konfigurasi routing & outputDirectory Vercel
 ```
-
-Foto produk menggunakan pola `assets/products/<id-produk>.jpg`, misalnya `p01.jpg`. Jika foto tidak tersedia, aplikasi dapat menampilkan placeholder bunga.
-
-## Batasan dan Keamanan
-
-- BLOOM adalah prototipe frontend; tidak tersedia backend, API, database terpusat, email, atau sinkronisasi akun lintas perangkat.
-- Pembayaran, pengiriman, tracking, dan status pesanan hanya simulasi. Tidak ada uang atau layanan kurir yang diproses.
-- Akun demo dan pemeriksaan peran dijalankan di browser. Mekanisme ini bukan autentikasi atau kontrol keamanan untuk produksi.
-- Jangan memasukkan kata sandi yang dipakai di layanan lain, data pribadi nyata, atau informasi kartu/pembayaran.
-- Perubahan data tersimpan di browser saat ini dan dapat hilang jika data situs dihapus atau browser mengganti origin.

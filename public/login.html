@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fff8f8" />
+  <title>Masuk — Bloom</title>
+  <meta name="description" content="Masuk ke akun BLOOM Anda untuk melihat riwayat pesanan, favorit, dan pengiriman bunga." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,100,400..600;1,9..144,100,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" />
+  <script src="js/color-engine.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+</head>
+<body data-page="account" data-title-key="nav.login">
+  <main class="page-enter">
+    <section class="section">
+      <div class="container" style="max-width:460px">
+        <form id="loginForm" class="card card-elevated stack" style="gap:16px;padding:32px;--field-bg:var(--md-sys-color-surface-container-low)">
+          <h1 class="headline-medium" data-i18n="nav.login">Masuk</h1>
+          <p class="body-medium muted" data-i18n="auth.loginHint">Masuk ke akun BLOOM Anda untuk mengelola keranjang, favorit, dan pengiriman bunga.</p>
+          <div class="field"><div class="field-box"><input id="loginEmail" type="email" required placeholder=" "><label for="loginEmail">Email</label></div></div>
+          <div class="field"><div class="field-box"><input id="loginPass" type="password" required placeholder=" "><label for="loginPass">Password</label></div></div>
+          <button type="submit" class="btn btn-filled btn-lg btn-block" data-ripple data-i18n="nav.login">Masuk</button>
+          <div class="row row-between body-small">
+            <span class="muted" data-i18n="auth.noAccount">Belum punya akun?</span>
+            <a id="goRegLink" href="register.html" data-i18n="nav.register">Daftar</a>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    (function (B) {
+      const { db, ui, i18n, t } = B;
+      i18n.add({
+        id: {
+          'auth.loginHint': 'Masuk ke akun BLOOM Anda untuk mengelola keranjang, favorit, dan pengiriman bunga.',
+          'auth.noAccount': 'Belum punya akun?',
+        },
+        en: {
+          'auth.loginHint': 'Sign in to your BLOOM account to manage your bag, wishlist, and flower deliveries.',
+          'auth.noAccount': 'Don\'t have an account?',
+        },
+      });
+      document.addEventListener('DOMContentLoaded', async () => {
+        await db.ready;
+        const nextParam = ui.param('next');
+        if (nextParam) {
+          document.getElementById('goRegLink').href = 'register.html?next=' + encodeURIComponent(nextParam);
+        }
+        const form = document.getElementById('loginForm');
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) btn.disabled = true;
+          try {
+            const r = await db.auth.login(document.getElementById('loginEmail').value, document.getElementById('loginPass').value);
+            if (!r.ok) return ui.snackbar(r.status === 429 ? r.message : t('auth.badCreds'), { icon: 'error' });
+            const next = nextParam || (r.user.role === 'admin' ? 'admin.html' : 'index.html');
+            ui.navigate(next);
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      });
+    })(window.Bloom);
+  </script>
+</body>
+</html>
