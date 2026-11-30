@@ -954,15 +954,12 @@ html.bloom-preloader-active .page-enter {
 .bloom-preloader {
   position: fixed;
   inset: 0;
-  z-index: 20010;
+  z-index: 19999;
   display: grid;
   place-items: center;
   overflow: hidden;
   contain: strict;
   background: var(--md-sys-color-surface);
-  transform: translate3d(0, 0, 0);
-  transition: transform var(--page-lift-duration, 680ms) var(--page-ease-curtain);
-  will-change: transform;
 }
 .bloom-preloader.is-exiting {
   transform: translate3d(0, -104%, 0);

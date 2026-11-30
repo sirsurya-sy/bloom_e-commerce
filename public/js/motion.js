@@ -1224,10 +1224,10 @@ window.Bloom = window.Bloom || {};
       bodies.push({
         x,
         y,
-        vx: (Math.random() - 0.5) * 180,
-        vy: 190 + Math.random() * 240,
+        vx: (Math.random() - 0.5) * 110,
+        vy: 110 + Math.random() * 140,
         angle: Math.random() * M3_TWO_PI,
-        va: (Math.random() - 0.5) * 3.4,
+        va: (Math.random() - 0.5) * 0.4,
         r: radius,
         mass: radius * radius,
         shape: shapeList[shapeIdx],
@@ -1236,11 +1236,11 @@ window.Bloom = window.Bloom || {};
       });
     }
 
-    const GRAVITY = 2100;
-    const RESTITUTION = 0.34;
-    const FLOOR_FRICTION = 0.84;
-    const AIR_DAMP = 0.996;
-    const ANG_DAMP = 0.975;
+    const GRAVITY = 1500;
+    const RESTITUTION = 0.28;
+    const FLOOR_FRICTION = 0.82;
+    const AIR_DAMP = 0.995;
+    const ANG_DAMP = 0.93;
 
     function stepPhysics(dt) {
       for (let i = 0; i < bodies.length; i++) {
@@ -1249,6 +1249,7 @@ window.Bloom = window.Bloom || {};
         b.vx *= AIR_DAMP;
         b.vy *= AIR_DAMP;
         b.va *= ANG_DAMP;
+        if (Math.abs(b.va) < 0.01) b.va = 0;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         b.angle += b.va * dt;
@@ -1293,17 +1294,19 @@ window.Bloom = window.Bloom || {};
               const tx = -ny;
               const ty = nx;
               const vt = rvx * tx + rvy * ty;
-              a.va -= (vt * 0.0028) * ratioA;
-              b.va += (vt * 0.0028) * ratioB;
+              a.va -= (vt * 0.00025) * ratioA;
+              b.va += (vt * 0.00025) * ratioB;
             }
           }
 
           const effR = a.r * 0.92;
-          if (a.y + effR > vh) {
+          if (a.y + effR >= vh - 1) {
             a.y = vh - effR;
             if (a.vy > 0) a.vy = -a.vy * RESTITUTION;
             a.vx *= FLOOR_FRICTION;
-            a.va += (a.vx / Math.max(40, a.r)) * 0.06;
+            if (Math.abs(a.vx) < 6) a.vx = 0;
+            a.va *= 0.65;
+            if (Math.abs(a.va) < 0.04) a.va = 0;
             if (Math.abs(a.vy) < 18) a.vy = 0;
           }
           if (a.x - effR < 0) {
@@ -1344,46 +1347,55 @@ window.Bloom = window.Bloom || {};
     }
 
     const startTime = performance.now();
-    const minDurationMs = 900;
+    const minDurationMs = 1550;
     let lastTime = startTime;
     let progress = 0;
     let rafId = 0;
     let completed = false;
     let exiting = false;
 
-    function finishPreloaderExit() {
+    function cleanupPreloader() {
       if (root.dataset.cleaned) return;
       root.dataset.cleaned = '1';
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resizeCanvas);
       root.remove();
-      document.documentElement.classList.add('pt-entered');
-      document.documentElement.classList.remove('pt-lifting', 'bloom-preloader-active');
-      flushDeferredReveals();
-      if (lenis && !reduced()) lenis.start();
     }
 
     function triggerCurtainTransition() {
       if (exiting) return;
       exiting = true;
-      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 680));
-      const revealAt = Math.min(260, Math.round(liftMs * 0.36));
+
+      const layer = ensureTransitionLayer();
+      clearTimeout(ptCoverTimer);
+      clearTimeout(ptLiftTimer);
+      clearTimeout(ptRevealTimer);
+      clearTransitionListeners();
+      layer.classList.remove('is-covered', 'is-lifting', 'is-covering');
+      document.body.classList.add('is-transitioning');
+
+      let covered = false;
+      const revealWithLift = () => {
+        if (covered) return;
+        covered = true;
+        clearTimeout(ptCoverTimer);
+        clearTransitionListeners();
+        cleanupPreloader();
+        document.documentElement.classList.remove('bloom-preloader-active');
+        startLift(true);
+      };
 
       requestAnimationFrame(() => {
-        document.documentElement.classList.remove('bloom-preloader-active');
-        document.documentElement.classList.add('pt-lifting');
-        root.classList.add('is-exiting');
-
-        setTimeout(() => {
-          flushDeferredReveals();
-          initFeelingHandwriting();
-        }, revealAt);
-
-        root.addEventListener('transitionend', (ev) => {
-          if (ev.target === root && ev.propertyName === 'transform') finishPreloaderExit();
-        }, { once: true });
-        setTimeout(finishPreloaderExit, liftMs + 90);
+        layer.classList.add('is-covering');
       });
+
+      const coverMs = Math.max(0, readCssMs('--page-cover-duration', 580));
+      ptCoverListener = (ev) => {
+        if (ev.target !== ptPanel || ev.animationName !== 'page-panel-cover') return;
+        revealWithLift();
+      };
+      if (ptPanel) ptPanel.addEventListener('animationend', ptCoverListener);
+      ptCoverTimer = setTimeout(revealWithLift, coverMs + 60);
     }
 
     function tick(now) {
@@ -1393,16 +1405,16 @@ window.Bloom = window.Bloom || {};
       if (!completed) {
         const elapsed = now - startTime;
         const timeRatio = Math.min(1, elapsed / minDurationMs);
-        const eased = 1 - Math.pow(1 - timeRatio, 2.2);
-        const maxAllowed = docReady && fontsReady ? 100 : elapsed > 1200 ? 100 : 94;
+        const eased = 1 - Math.pow(1 - timeRatio, 2.0);
+        const maxAllowed = docReady && fontsReady ? 100 : elapsed > 1900 ? 100 : 94;
         const target = Math.min(maxAllowed, eased * 100);
-        progress += (target - progress) * Math.min(1, dt * 14);
+        progress += (target - progress) * Math.min(1, dt * 11);
         if (maxAllowed === 100 && timeRatio >= 1 && progress > 98.8) progress = 100;
 
         const displayPct = Math.min(100, Math.round(progress));
         counterEl.textContent = `${displayPct}%`;
 
-        const desiredSpawns = Math.min(totalShapes, Math.floor((progress / 92) * totalShapes) + 1);
+        const desiredSpawns = Math.min(totalShapes, Math.floor((progress / 78) * totalShapes) + 1);
         while (spawned < desiredSpawns) {
           spawnBody(spawned);
           spawned++;
@@ -1411,7 +1423,7 @@ window.Bloom = window.Bloom || {};
         if (progress >= 100 && spawned >= totalShapes) {
           completed = true;
           counterEl.textContent = '100%';
-          setTimeout(triggerCurtainTransition, 110);
+          setTimeout(triggerCurtainTransition, 260);
         }
       }
 

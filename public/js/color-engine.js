@@ -144,7 +144,7 @@
       document.documentElement.classList.add('bloom-preloader-active');
       global.__bloomPreloaderFailsafe = setTimeout(() => {
         document.documentElement.classList.remove('bloom-preloader-active');
-      }, 3500);
+      }, 5000);
     }
   } catch (_) {}
 
