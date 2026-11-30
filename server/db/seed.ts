@@ -344,6 +344,7 @@ export interface SeedOptions {
   adminName?: string;
   adminPassword?: string;
   includeSampleOrders?: boolean;
+  syncAdminPassword?: boolean;
 }
 
 export async function seedDatabase(db: BloomDb, options: SeedOptions = {}) {
@@ -402,14 +403,14 @@ export async function seedDatabase(db: BloomDb, options: SeedOptions = {}) {
 
   const adminPassword = options.adminPassword ?? process.env.ADMIN_PASSWORD;
   if (adminPassword && adminPassword.length >= 6) {
+    const email = (options.adminEmail ?? process.env.ADMIN_EMAIL ?? 'admin@bloom.id').trim().toLowerCase();
+    const name = (options.adminName ?? process.env.ADMIN_NAME ?? 'Admin Bloom').trim();
     const existingAdmin = await db
       .select({ id: users.id })
       .from(users)
       .where(eq(users.role, 'admin'))
       .limit(1);
     if (existingAdmin.length === 0) {
-      const email = (options.adminEmail ?? process.env.ADMIN_EMAIL ?? 'admin@bloom.id').trim().toLowerCase();
-      const name = (options.adminName ?? process.env.ADMIN_NAME ?? 'Admin Bloom').trim();
       await db
         .insert(users)
         .values({
@@ -423,6 +424,15 @@ export async function seedDatabase(db: BloomDb, options: SeedOptions = {}) {
           createdAt: now - 200 * DAY,
         })
         .onConflictDoNothing();
+    } else if (options.syncAdminPassword) {
+      await db
+        .update(users)
+        .set({
+          email,
+          name,
+          passwordHash: hashPassword(adminPassword),
+        })
+        .where(eq(users.id, existingAdmin[0].id));
     }
   }
 }

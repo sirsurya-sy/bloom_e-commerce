@@ -979,6 +979,328 @@ window.Bloom = window.Bloom || {};
     if (heroShapesReveal) heroShapesReveal();
   }
 
+  // ---------- Shared Google Material You / M3 Expressive Shape Definitions ----------
+  const M3_N_PTS = 36;
+  const M3_TWO_PI = Math.PI * 2;
+
+  function sampleM3(radiusFn, radius = 82, phase = 0) {
+    const pts = [];
+    for (let i = 0; i < M3_N_PTS; i++) {
+      const a = (i / M3_N_PTS) * M3_TWO_PI + phase;
+      const r = radius * radiusFn(a);
+      pts.push(100 + r * Math.cos(a), 100 + r * Math.sin(a));
+    }
+    return pts;
+  }
+
+  const M3_SHAPES = {
+    clover4: sampleM3((a) => 0.72 + 0.28 * Math.cos(4 * a), 84, Math.PI / 4),
+    cookie6: sampleM3((a) => 0.84 + 0.16 * Math.cos(6 * a), 83),
+    cookie9: sampleM3((a) => 0.88 + 0.12 * Math.cos(9 * a), 84),
+    verySunny: sampleM3((a) => 0.86 + 0.14 * Math.pow(Math.abs(Math.cos(4 * a)), 1.4), 85),
+    softBurst: sampleM3((a) => 0.87 + 0.13 * Math.cos(8 * a), 84),
+    squircle: sampleM3((a) => Math.pow(Math.pow(Math.abs(Math.cos(a)), 3.2) + Math.pow(Math.abs(Math.sin(a)), 3.2), -1 / 3.2), 76, Math.PI / 4),
+    arch5: sampleM3((a) => 0.86 + 0.14 * Math.cos(5 * a), 82, -Math.PI / 2),
+    pill: sampleM3((a) => 0.68 + 0.28 * Math.cos(2 * a - 0.5), 84),
+    diamond: sampleM3((a) => Math.pow(Math.pow(Math.abs(Math.cos(a)), 1.65) + Math.pow(Math.abs(Math.sin(a)), 1.65), -1 / 1.65), 86, Math.PI / 4),
+  };
+
+  // ---------- Agrumea-inspired Opening Preloader (Falling Static M3 Shapes + Curtain Lift) ----------
+  function drawSmoothM3Canvas(ctx, coords, scale) {
+    const n = coords.length >> 1;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const i0 = ((i - 1 + n) % n) * 2;
+      const i1 = i * 2;
+      const i2 = ((i + 1) % n) * 2;
+      const i3 = ((i + 2) % n) * 2;
+      const x0 = (coords[i0] - 100) * scale;
+      const y0 = (coords[i0 + 1] - 100) * scale;
+      const x1 = (coords[i1] - 100) * scale;
+      const y1 = (coords[i1 + 1] - 100) * scale;
+      const x2 = (coords[i2] - 100) * scale;
+      const y2 = (coords[i2 + 1] - 100) * scale;
+      const x3 = (coords[i3] - 100) * scale;
+      const y3 = (coords[i3 + 1] - 100) * scale;
+      const cp1x = x1 + (x2 - x0) / 6;
+      const cp1y = y1 + (y2 - y0) / 6;
+      const cp2x = x2 - (x3 - x1) / 6;
+      const cp2y = y2 - (y3 - y1) / 6;
+      if (i === 0) ctx.moveTo(x1, y1);
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2);
+    }
+    ctx.closePath();
+  }
+
+  function initOpeningPreloader() {
+    const isHome = document.body?.dataset?.page === 'home';
+    const active = document.documentElement.classList.contains('bloom-preloader-active');
+    if (!isHome || !active || reduced()) {
+      document.documentElement.classList.remove('bloom-preloader-active');
+      if (window.__bloomPreloaderFailsafe) {
+        clearTimeout(window.__bloomPreloaderFailsafe);
+        window.__bloomPreloaderFailsafe = 0;
+      }
+      return false;
+    }
+
+    if (window.__bloomPreloaderFailsafe) {
+      clearTimeout(window.__bloomPreloaderFailsafe);
+      window.__bloomPreloaderFailsafe = 0;
+    }
+
+    ptHoldingReveal = true;
+
+    const root = document.createElement('div');
+    root.className = 'bloom-preloader';
+    root.setAttribute('aria-hidden', 'true');
+    root.innerHTML =
+      '<div class="bloom-preloader__counter">0%</div>' +
+      '<canvas class="bloom-preloader__canvas"></canvas>' +
+      '<div class="bloom-preloader__line"></div>';
+    document.body.appendChild(root);
+
+    const counterEl = root.querySelector('.bloom-preloader__counter');
+    const canvas = root.querySelector('.bloom-preloader__canvas');
+    const ctx = canvas.getContext('2d');
+
+    const cs = getComputedStyle(document.documentElement);
+    const palette = [
+      cs.getPropertyValue('--md-sys-color-primary').trim() || '#8f4a5c',
+      cs.getPropertyValue('--md-sys-color-primary-container').trim() || '#ffd9e1',
+      cs.getPropertyValue('--md-sys-color-secondary').trim() || '#74565d',
+      cs.getPropertyValue('--md-sys-color-secondary-container').trim() || '#ffd9e0',
+      cs.getPropertyValue('--md-sys-color-tertiary').trim() || '#7c5635',
+      cs.getPropertyValue('--md-sys-color-tertiary-container').trim() || '#ffdcc0',
+    ];
+
+    const shapeList = Object.values(M3_SHAPES);
+    let vw = window.innerWidth || 1280;
+    let vh = window.innerHeight || 720;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      vw = window.innerWidth || 1280;
+      vh = window.innerHeight || 720;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const totalShapes = vw < 640 ? 16 : 22;
+    const minDim = Math.min(vw, vh);
+    const bodies = [];
+    let spawned = 0;
+
+    function spawnBody(index) {
+      const sizeTier = index % 4 === 0 ? 1.28 : index % 3 === 0 ? 0.82 : 1.02;
+      const radius = Math.max(46, Math.min(152, minDim * 0.135 * sizeTier * (0.9 + Math.random() * 0.22)));
+      const margin = Math.min(vw * 0.12, radius * 0.75);
+      const x = margin + Math.random() * Math.max(40, vw - margin * 2);
+      const y = -radius * (1.2 + Math.random() * 1.4);
+      bodies.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 180,
+        vy: 140 + Math.random() * 240,
+        angle: Math.random() * M3_TWO_PI,
+        va: (Math.random() - 0.5) * 3.4,
+        r: radius,
+        mass: radius * radius,
+        shape: shapeList[index % shapeList.length],
+        color: palette[(index * 5 + Math.floor(Math.random() * 2)) % palette.length],
+      });
+    }
+
+    const GRAVITY = 1750;
+    const RESTITUTION = 0.34;
+    const FLOOR_FRICTION = 0.84;
+    const AIR_DAMP = 0.996;
+    const ANG_DAMP = 0.975;
+
+    function stepPhysics(dt) {
+      for (let i = 0; i < bodies.length; i++) {
+        const b = bodies[i];
+        b.vy += GRAVITY * dt;
+        b.vx *= AIR_DAMP;
+        b.vy *= AIR_DAMP;
+        b.va *= ANG_DAMP;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.angle += b.va * dt;
+      }
+
+      // 3 solver iterations for stable stacking without jitter
+      for (let iter = 0; iter < 3; iter++) {
+        for (let i = 0; i < bodies.length; i++) {
+          const a = bodies[i];
+          for (let j = i + 1; j < bodies.length; j++) {
+            const b = bodies[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const minDist = (a.r + b.r) * 0.92;
+            const distSq = dx * dx + dy * dy;
+            if (distSq >= minDist * minDist || distSq < 0.0001) continue;
+
+            const dist = Math.sqrt(distSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = minDist - dist;
+            const totalMass = a.mass + b.mass;
+            const ratioA = b.mass / totalMass;
+            const ratioB = a.mass / totalMass;
+
+            a.x -= nx * overlap * ratioA;
+            a.y -= ny * overlap * ratioA;
+            b.x += nx * overlap * ratioB;
+            b.y += ny * overlap * ratioB;
+
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const velAlongNormal = rvx * nx + rvy * ny;
+            if (velAlongNormal < 0) {
+              const impulse = (-(1 + RESTITUTION) * velAlongNormal) / (1 / a.mass + 1 / b.mass);
+              const ix = impulse * nx;
+              const iy = impulse * ny;
+              a.vx -= ix / a.mass;
+              a.vy -= iy / a.mass;
+              b.vx += ix / b.mass;
+              b.vy += iy / b.mass;
+
+              const tx = -ny;
+              const ty = nx;
+              const vt = rvx * tx + rvy * ty;
+              a.va -= (vt * 0.0028) * ratioA;
+              b.va += (vt * 0.0028) * ratioB;
+            }
+          }
+
+          // Floor & side walls
+          const effR = a.r * 0.92;
+          if (a.y + effR > vh) {
+            a.y = vh - effR;
+            if (a.vy > 0) a.vy = -a.vy * RESTITUTION;
+            a.vx *= FLOOR_FRICTION;
+            a.va += (a.vx / Math.max(40, a.r)) * 0.06;
+            if (Math.abs(a.vy) < 18) a.vy = 0;
+          }
+          if (a.x - effR < 0) {
+            a.x = effR;
+            if (a.vx < 0) a.vx = -a.vx * RESTITUTION;
+          } else if (a.x + effR > vw) {
+            a.x = vw - effR;
+            if (a.vx > 0) a.vx = -a.vx * RESTITUTION;
+          }
+        }
+      }
+    }
+
+    function renderShapes() {
+      ctx.clearRect(0, 0, vw, vh);
+      for (let i = 0; i < bodies.length; i++) {
+        const b = bodies[i];
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle);
+        ctx.fillStyle = b.color;
+        // M3_SHAPES are sampled around radius ~84 inside a 200x200 box
+        drawSmoothM3Canvas(ctx, b.shape, b.r / 84);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    let docReady = document.readyState === 'complete';
+    let fontsReady = !document.fonts || !document.fonts.ready;
+    if (!docReady) window.addEventListener('load', () => { docReady = true; }, { once: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { fontsReady = true; }).catch(() => { fontsReady = true; });
+    }
+
+    const startTime = performance.now();
+    const minDurationMs = 2150;
+    let lastTime = startTime;
+    let progress = 0;
+    let rafId = 0;
+    let completed = false;
+    let exiting = false;
+
+    function finishPreloaderExit() {
+      if (root.dataset.cleaned) return;
+      root.dataset.cleaned = '1';
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resizeCanvas);
+      root.remove();
+      document.documentElement.classList.add('pt-entered');
+      document.documentElement.classList.remove('pt-lifting', 'bloom-preloader-active');
+      flushDeferredReveals();
+      if (lenis && !reduced()) lenis.start();
+    }
+
+    function triggerCurtainTransition() {
+      if (exiting) return;
+      exiting = true;
+      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 1320));
+      const revealAt = Math.min(480, Math.round(liftMs * 0.36));
+
+      requestAnimationFrame(() => {
+        document.documentElement.classList.remove('bloom-preloader-active');
+        document.documentElement.classList.add('pt-lifting');
+        root.classList.add('is-exiting');
+
+        setTimeout(() => {
+          flushDeferredReveals();
+          initFeelingHandwriting();
+        }, revealAt);
+
+        root.addEventListener('transitionend', (ev) => {
+          if (ev.target === root && ev.propertyName === 'transform') finishPreloaderExit();
+        }, { once: true });
+        setTimeout(finishPreloaderExit, liftMs + 220);
+      });
+    }
+
+    function tick(now) {
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (!completed) {
+        const elapsed = now - startTime;
+        const timeRatio = Math.min(1, elapsed / minDurationMs);
+        const eased = 1 - Math.pow(1 - timeRatio, 2.2);
+        const maxAllowed = docReady && fontsReady ? 100 : elapsed > 3800 ? 100 : 94;
+        const target = Math.min(maxAllowed, eased * 100);
+        progress += (target - progress) * Math.min(1, dt * 11);
+        if (maxAllowed === 100 && timeRatio >= 1 && progress > 99.4) progress = 100;
+
+        const displayPct = Math.min(100, Math.round(progress));
+        counterEl.textContent = `${displayPct}%`;
+
+        const desiredSpawns = Math.min(totalShapes, Math.floor((progress / 95) * totalShapes) + 1);
+        while (spawned < desiredSpawns) {
+          spawnBody(spawned);
+          spawned++;
+        }
+
+        if (progress >= 100 && spawned >= totalShapes) {
+          completed = true;
+          counterEl.textContent = '100%';
+          setTimeout(triggerCurtainTransition, 420);
+        }
+      }
+
+      stepPhysics(dt);
+      renderShapes();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    rafId = requestAnimationFrame(tick);
+    return true;
+  }
+
   // ---------- Dynamic Google Material You / M3 Expressive Morphing Hero Shapes ----------
   let heroShapeScrollY = null;
   let heroShapesReveal = null;
@@ -988,31 +1310,7 @@ window.Bloom = window.Bloom || {};
     if (!container) return;
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
-    const N_PTS = 36;
-    const TWO_PI = Math.PI * 2;
-
-    // Sample iconic Google Material 3 Expressive shapes with uniform polar vertices for seamless spring morphing
-    function sampleM3(radiusFn, radius = 82, phase = 0) {
-      const pts = [];
-      for (let i = 0; i < N_PTS; i++) {
-        const a = (i / N_PTS) * TWO_PI + phase;
-        const r = radius * radiusFn(a);
-        pts.push(100 + r * Math.cos(a), 100 + r * Math.sin(a));
-      }
-      return pts;
-    }
-
-    const M3_SHAPES = {
-      clover4: sampleM3((a) => 0.72 + 0.28 * Math.cos(4 * a), 84, Math.PI / 4),
-      cookie6: sampleM3((a) => 0.84 + 0.16 * Math.cos(6 * a), 83),
-      cookie9: sampleM3((a) => 0.88 + 0.12 * Math.cos(9 * a), 84),
-      verySunny: sampleM3((a) => 0.86 + 0.14 * Math.pow(Math.abs(Math.cos(4 * a)), 1.4), 85),
-      softBurst: sampleM3((a) => 0.87 + 0.13 * Math.cos(8 * a), 84),
-      squircle: sampleM3((a) => Math.pow(Math.pow(Math.abs(Math.cos(a)), 3.2) + Math.pow(Math.abs(Math.sin(a)), 3.2), -1 / 3.2), 76, Math.PI / 4),
-      arch5: sampleM3((a) => 0.86 + 0.14 * Math.cos(5 * a), 82, -Math.PI / 2),
-      pill: sampleM3((a) => 0.68 + 0.28 * Math.cos(2 * a - 0.5), 84),
-      diamond: sampleM3((a) => Math.pow(Math.pow(Math.abs(Math.cos(a)), 1.65) + Math.pow(Math.abs(Math.sin(a)), 1.65), -1 / 1.65), 86, Math.PI / 4),
-    };
+    const N_PTS = M3_N_PTS;
 
     function ptsToSmoothPath(coords) {
       const n = coords.length >> 1;
@@ -1430,12 +1728,14 @@ window.Bloom = window.Bloom || {};
 
   async function init() {
     const ptEntering = initPageTransition();
+    const preloaderActive = !ptEntering && initOpeningPreloader();
+    if (ptEntering) document.documentElement.classList.remove('bloom-preloader-active');
     setupPageTransitions();
     if (ptEntering) startLift(true);
     initHeroShapes();
     initScrollProgress();
     initScrollDrivenPaths();
-    if (!ptEntering) initFeelingHandwriting();
+    if (!ptEntering && !preloaderActive) initFeelingHandwriting();
     initTextMaskReveals();
     initMarquee();
     initInteractiveCursor();
@@ -1455,7 +1755,9 @@ window.Bloom = window.Bloom || {};
         touchMultiplier: 1.15,
         prevent: (node) => !!node.closest?.('.scrim, .dialog, .drawer, .search-view, .menu'),
       });
-      if (document.body.classList.contains('is-transitioning')) lenis.stop();
+      if (document.body.classList.contains('is-transitioning') || document.querySelector('.bloom-preloader')) {
+        lenis.stop();
+      }
 
       lenis.on('scroll', (e) => {
         velocity = e.velocity || 0;

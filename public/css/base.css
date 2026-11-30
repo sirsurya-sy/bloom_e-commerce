@@ -943,6 +943,71 @@ body.has-nav-bar .snackbar-host { bottom: calc(var(--md-nav-bar-height) + 16px);
   transform: translate3d(0, 0, 0);
 }
 
+/* ---------- Agrumea-inspired opening preloader (falling static M3 shapes + curtain lift) ---------- */
+html.bloom-preloader-active,
+html.bloom-preloader-active body {
+  overflow: hidden;
+}
+html.bloom-preloader-active .page-enter > * {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  animation: none;
+}
+
+.bloom-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 20010;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--md-sys-color-surface);
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--page-lift-duration, 1320ms) var(--page-ease-curtain);
+  will-change: transform;
+}
+.bloom-preloader.is-exiting {
+  transform: translate3d(0, -104%, 0);
+  pointer-events: none;
+}
+.bloom-preloader__counter {
+  position: relative;
+  z-index: 1;
+  font-family: var(--md-ref-typeface-brand);
+  font-size: clamp(4.75rem, 16vw, 11.5rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--md-sys-color-primary) 52%, var(--md-sys-color-surface) 48%);
+  user-select: none;
+  pointer-events: none;
+  transition: transform 650ms var(--page-ease-curtain), opacity 520ms ease;
+}
+.bloom-preloader.is-exiting .bloom-preloader__counter {
+  transform: translate3d(0, -28px, 0) scale(0.96);
+  opacity: 0.72;
+}
+.bloom-preloader__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
+  pointer-events: none;
+}
+.bloom-preloader__line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  z-index: 3;
+  background: var(--pt-line-bg);
+  opacity: 0.75;
+}
+
 /* ---------- Agrumea-inspired slow gentle cross-page curtain transition ---------- */
 html.pt-entering::after {
   content: "";
@@ -1158,5 +1223,5 @@ html.pt-entered .page-enter > * { animation: none; }
   .mask-line-inner { transform: none !important; transition-delay: 0ms !important; }
   .hero-shape-float { animation: none !important; }
   .hero-shape { opacity: var(--hs-op, 0.56) !important; transform: none !important; transition: none !important; }
-  .page-transition, html.pt-entering::after { display: none !important; }
+  .page-transition, html.pt-entering::after, .bloom-preloader { display: none !important; }
 }

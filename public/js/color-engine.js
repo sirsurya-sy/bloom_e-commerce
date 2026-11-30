@@ -118,13 +118,16 @@
   apply(prefs.seed || DEFAULT_SEED, resolveMode(prefs.mode));
   document.documentElement.lang = prefs.lang || 'id';
 
-  // Hold Agrumea-style curtain over viewport before first paint when arriving from an internal link
+  // Hold Agrumea-style curtain over viewport before first paint when arriving from an internal link,
+  // or hold preloader state on fresh home page visits.
   try {
     const rawPt = global.sessionStorage && global.sessionStorage.getItem('bloom.pt');
     const reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let hasPt = false;
     if (rawPt && !reduced) {
       const ptData = JSON.parse(rawPt);
       if (ptData && Date.now() - Number(ptData.at || 0) < 6000) {
+        hasPt = true;
         document.documentElement.classList.add('pt-entering');
         global.__bloomPtFailsafe = setTimeout(() => {
           document.documentElement.classList.remove('pt-entering', 'pt-lifting');
@@ -132,6 +135,15 @@
       } else {
         global.sessionStorage.removeItem('bloom.pt');
       }
+    }
+
+    const path = (global.location && global.location.pathname) || '/';
+    const isHome = path === '/' || /\/index\.html$/i.test(path);
+    if (!hasPt && !reduced && isHome) {
+      document.documentElement.classList.add('bloom-preloader-active');
+      global.__bloomPreloaderFailsafe = setTimeout(() => {
+        document.documentElement.classList.remove('bloom-preloader-active');
+      }, 6500);
     }
   } catch (_) {}
 

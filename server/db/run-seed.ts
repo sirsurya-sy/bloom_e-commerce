@@ -13,14 +13,14 @@ async function main() {
 
   if (process.env.DATABASE_URL) {
     const db = getNeonDb(process.env.DATABASE_URL);
-    await seedDatabase(db, { adminPassword });
+    await seedDatabase(db, { adminPassword, syncAdminPassword: !!process.env.ADMIN_PASSWORD });
     await closeNeonDb();
     console.log('[bloom] Seeded Neon PostgreSQL database.');
     return;
   }
 
   const handle = await createLocalPgliteDb(path.resolve(process.cwd(), '.data/bloom-pg'));
-  await seedDatabase(handle.db, { adminPassword });
+  await seedDatabase(handle.db, { adminPassword, syncAdminPassword: !!process.env.ADMIN_PASSWORD });
   await handle.close();
   console.log('[bloom] Seeded local PGlite database.');
 }
