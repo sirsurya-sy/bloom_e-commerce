@@ -491,7 +491,7 @@ select.btn:hover:not(:disabled) { background-color: var(--btn-hover-bg); }
 .list-item .li-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .list-item .li-sub { font: var(--md-sys-typescale-body-medium); color: var(--md-sys-color-on-surface-variant); }
 
-.menu { position: absolute; z-index: 120; min-width: 200px; max-width: 320px; padding: 8px 0; border-radius: var(--md-sys-shape-corner-large);
+.menu { position: fixed; z-index: 120; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 0; border-radius: var(--md-sys-shape-corner-large);
   background: var(--md-sys-color-surface-container); box-shadow: var(--md-sys-elevation-level2); transform-origin: top right;
   animation: menu-in 300ms var(--md-sys-motion-easing-emphasized-decelerate); }
 .menu.closing { animation: menu-out 150ms var(--md-sys-motion-easing-emphasized-accelerate) forwards; }
@@ -610,6 +610,7 @@ body.has-nav-bar .snackbar-host { bottom: calc(var(--md-nav-bar-height) + 16px);
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);
   font: var(--md-sys-typescale-title-small); text-transform: uppercase; flex-shrink: 0; }
 .avatar.lg { width: 56px; height: 56px; font: var(--md-sys-typescale-title-large); }
+.avatar.xl { width: 76px; height: 76px; font: var(--md-sys-typescale-headline-medium); }
 .account-btn { padding: 2px; border: 0; background: transparent; border-radius: 50%; }
 .menu-btn { display: none; }
 

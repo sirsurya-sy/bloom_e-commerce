@@ -24,6 +24,28 @@ export interface UserAddress {
   postal: string;
 }
 
+export interface SavedAddress extends UserAddress {
+  id: string;
+  label: string;
+  isDefault?: boolean;
+}
+
+export interface UserNotificationPrefs {
+  orderUpdates?: boolean;
+  promoEmails?: boolean;
+  reviewReminders?: boolean;
+}
+
+export interface UserPreferences {
+  seed?: string;
+  mode?: 'light' | 'dark' | 'system';
+  lang?: 'id' | 'en';
+  avatarColor?: string;
+  avatarIcon?: string;
+  bio?: string;
+  notifications?: UserNotificationPrefs;
+}
+
 export interface SizePrices {
   s?: number;
   m?: number;
@@ -116,6 +138,8 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   role: text('role').notNull().default('customer'),
   address: jsonb('address').$type<UserAddress | null>().default(null),
+  addresses: jsonb('addresses').$type<SavedAddress[]>().notNull().default([]),
+  preferences: jsonb('preferences').$type<UserPreferences>().notNull().default({}),
   createdAt: bigint('created_at', { mode: 'number' }).notNull(),
 });
 

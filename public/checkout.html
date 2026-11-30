@@ -43,6 +43,7 @@
           <div class="stack" style="gap:20px">
             <div class="card card-elevated stack" style="gap:16px;--field-bg:var(--md-sys-color-surface-container-low)">
               <h2 class="title-large" data-i18n="co.recipient">Data Penerima</h2>
+              <div id="coSavedAddrs" class="chip-row" hidden></div>
               <div class="form-grid">
                 <div class="field"><div class="field-box"><input id="coName" required placeholder=" "><label for="coName" data-i18n="co.name">Nama Penerima</label></div></div>
                 <div class="field"><div class="field-box"><input id="coPhone" required placeholder=" "><label for="coPhone" data-i18n="co.phone">Nomor Telepon</label></div></div>
@@ -163,11 +164,33 @@
         await db.ready;
         const u = ui.requireAuth();
         if (!u) return;
-        document.getElementById('coName').value = u.address?.name || u.name || '';
-        document.getElementById('coPhone').value = u.address?.phone || u.phone || '';
-        document.getElementById('coAddr').value = u.address?.address || '';
-        if (u.address?.city) document.getElementById('coCity').value = u.address.city;
-        if (u.address?.postal) document.getElementById('coPostal').value = u.address.postal;
+        const savedList = Array.isArray(u.addresses) && u.addresses.length ? u.addresses : (u.address ? [{ id: 'default', label: 'Utama', isDefault: true, ...u.address }] : []);
+        const fillAddr = (addr) => {
+          document.getElementById('coName').value = addr?.name || u.name || '';
+          document.getElementById('coPhone').value = addr?.phone || u.phone || '';
+          document.getElementById('coAddr').value = addr?.address || '';
+          if (addr?.city) document.getElementById('coCity').value = addr.city;
+          if (addr?.postal) document.getElementById('coPostal').value = addr.postal;
+        };
+        const defAddr = savedList.find((a) => a.isDefault) || savedList[0] || u.address;
+        fillAddr(defAddr);
+        const savedWrap = document.getElementById('coSavedAddrs');
+        if (savedList.length > 0 && savedWrap) {
+          savedWrap.hidden = false;
+          savedWrap.innerHTML = savedList.map((a, idx) => `
+            <button type="button" class="chip ${a.id === defAddr?.id ? 'selected' : ''}" data-pick-addr="${idx}">
+              <span class="material-symbols-rounded">location_on</span>
+              <span>${ui.esc(a.label || 'Alamat')} · ${ui.esc(a.city || '')}</span>
+            </button>`).join('');
+          savedWrap.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-pick-addr]');
+            if (!btn) return;
+            const picked = savedList[Number(btn.dataset.pickAddr)];
+            if (!picked) return;
+            fillAddr(picked);
+            savedWrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('selected', c === btn));
+          });
+        }
         renderOpts();
         renderSummary();
 

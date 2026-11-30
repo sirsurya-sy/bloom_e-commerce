@@ -43,7 +43,7 @@ window.Bloom = window.Bloom || {};
     if (tk) document.title = `${t(tk)} — Bloom`;
   }
 
-  function setLang(l) {
+  function setLang(l, opts = {}) {
     if (l === lang) return;
     lang = l;
     document.documentElement.lang = l;
@@ -53,7 +53,7 @@ window.Bloom = window.Bloom || {};
       localStorage.setItem('bloom.prefs', JSON.stringify(p));
     } catch (e) {}
     apply();
-    document.dispatchEvent(new CustomEvent('bloom:langchange', { detail: { lang: l } }));
+    document.dispatchEvent(new CustomEvent('bloom:langchange', { detail: { lang: l, silentSync: !!opts.silentSync } }));
   }
 
   B.i18n = { add, t, pick, apply, setLang, lang: () => lang, dict };
@@ -64,7 +64,7 @@ window.Bloom = window.Bloom || {};
     id: {
       'brand.tagline': 'Every Flower Has a Feeling.',
       'nav.home': 'Beranda', 'nav.shop': 'Katalog', 'nav.moments': 'Momen', 'nav.track': 'Lacak Pesanan', 'nav.about': 'Cerita Kami',
-      'nav.wishlist': 'Favorit', 'nav.cart': 'Keranjang', 'nav.account': 'Akun', 'nav.orders': 'Pesanan Saya', 'nav.admin': 'Dashboard Admin',
+      'nav.wishlist': 'Favorit', 'nav.cart': 'Keranjang', 'nav.account': 'Akun', 'nav.dashboard': 'Dashboard Saya', 'nav.settings': 'Pengaturan Akun', 'nav.orders': 'Pesanan Saya', 'nav.admin': 'Dashboard Admin',
       'nav.login': 'Masuk', 'nav.register': 'Daftar', 'nav.logout': 'Keluar', 'nav.menu': 'Menu', 'nav.explore': 'Jelajahi', 'nav.myAccount': 'Akun Saya',
       'action.search': 'Cari', 'action.theme': 'Tema & warna', 'action.lang': 'Ganti bahasa', 'action.close': 'Tutup', 'action.cancel': 'Batal',
       'action.confirm': 'Konfirmasi', 'action.save': 'Simpan', 'action.delete': 'Hapus', 'action.edit': 'Ubah', 'action.back': 'Kembali', 'action.undo': 'Urungkan',
@@ -106,7 +106,7 @@ window.Bloom = window.Bloom || {};
     en: {
       'brand.tagline': 'Every Flower Has a Feeling.',
       'nav.home': 'Home', 'nav.shop': 'Shop', 'nav.moments': 'Moments', 'nav.track': 'Track Order', 'nav.about': 'Our Story',
-      'nav.wishlist': 'Wishlist', 'nav.cart': 'Cart', 'nav.account': 'Account', 'nav.orders': 'My Orders', 'nav.admin': 'Admin Dashboard',
+      'nav.wishlist': 'Wishlist', 'nav.cart': 'Cart', 'nav.account': 'Account', 'nav.dashboard': 'My Dashboard', 'nav.settings': 'Account Settings', 'nav.orders': 'My Orders', 'nav.admin': 'Admin Dashboard',
       'nav.login': 'Sign in', 'nav.register': 'Sign up', 'nav.logout': 'Sign out', 'nav.menu': 'Menu', 'nav.explore': 'Explore', 'nav.myAccount': 'My Account',
       'action.search': 'Search', 'action.theme': 'Theme & color', 'action.lang': 'Change language', 'action.close': 'Close', 'action.cancel': 'Cancel',
       'action.confirm': 'Confirm', 'action.save': 'Save', 'action.delete': 'Delete', 'action.edit': 'Edit', 'action.back': 'Back', 'action.undo': 'Undo',

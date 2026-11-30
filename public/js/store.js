@@ -148,6 +148,34 @@ window.Bloom = window.Bloom || {};
     return data;
   }
 
+  function syncUserPrefsToClient(user) {
+    if (!user || !user.preferences) return;
+    const up = user.preferences;
+    const local = store.get('prefs', {}) || {};
+    let themeChanged = false;
+    const next = { ...local };
+    if (up.seed && up.seed !== local.seed) {
+      next.seed = up.seed;
+      themeChanged = true;
+    }
+    if (up.mode && up.mode !== local.mode) {
+      next.mode = up.mode;
+      themeChanged = true;
+    }
+    if (up.lang && up.lang !== local.lang) {
+      next.lang = up.lang;
+    }
+    if (themeChanged || (up.lang && up.lang !== local.lang)) {
+      store.set('prefs', next);
+    }
+    if (themeChanged && window.M3ColorEngine) {
+      window.M3ColorEngine.apply(next.seed || window.M3ColorEngine.DEFAULT_SEED, window.M3ColorEngine.resolveMode(next.mode));
+    }
+    if (up.lang && B.i18n && B.i18n.lang() !== up.lang) {
+      B.i18n.setLang(up.lang, { silentSync: true });
+    }
+  }
+
   function applyBootstrap(data) {
     state.user = data.user || null;
     state.products = Array.isArray(data.products) ? data.products : [];
@@ -157,6 +185,7 @@ window.Bloom = window.Bloom || {};
     state.wishlistIds = Array.isArray(data.wishlist) ? data.wishlist : [];
     state.loadError = null;
     rebuildProductIndex();
+    syncUserPrefsToClient(state.user);
   }
 
   async function refreshBootstrap() {
@@ -295,8 +324,35 @@ window.Bloom = window.Bloom || {};
     async update(patch) {
       const data = await api('/api/auth/profile', { method: 'PATCH', json: patch });
       state.user = data.user;
+      syncUserPrefsToClient(state.user);
       emit('session');
       return data.user;
+    },
+    async dashboard() {
+      const data = await api('/api/auth/dashboard');
+      if (data.user) state.user = data.user;
+      if (Array.isArray(data.orders)) {
+        state.myOrders = data.orders;
+        state.myOrders.forEach(cacheOrder);
+      }
+      return data;
+    },
+    async revokeSession(sessionId) {
+      return api(`/api/auth/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+    },
+    async revokeOtherSessions() {
+      return api('/api/auth/sessions', { method: 'DELETE' });
+    },
+    async deleteAccount(password) {
+      const data = await api('/api/auth/account', { method: 'DELETE', json: { password } });
+      state.user = null;
+      state.cartLines = [];
+      state.wishlistIds = [];
+      state.myOrders = [];
+      emit('session');
+      emit('cart');
+      emit('wishlist');
+      return data;
     },
     async setRole(userId, role) {
       const data = await api(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
@@ -551,6 +607,26 @@ window.Bloom = window.Bloom || {};
       await api(`/api/admin/reviews/${encodeURIComponent(rid)}`, { method: 'DELETE' });
       state.adminReviews = state.adminReviews.filter((r) => r.id !== rid);
       emit('reviews');
+    },
+    async update(rid, payload) {
+      const data = await api(`/api/reviews/${encodeURIComponent(rid)}`, { method: 'PATCH', json: payload });
+      const updated = data.review;
+      const list = state.reviewsByProduct.get(updated.productId);
+      if (list) {
+        const idx = list.findIndex((r) => r.id === rid);
+        if (idx >= 0) list[idx] = updated;
+      }
+      if (data.stats) state.reviewStats[updated.productId] = data.stats;
+      emit('reviews');
+      return data;
+    },
+    async removeMine(rid) {
+      const data = await api(`/api/reviews/${encodeURIComponent(rid)}`, { method: 'DELETE' });
+      if (data.productId && data.stats) state.reviewStats[data.productId] = data.stats;
+      const list = data.productId ? state.reviewsByProduct.get(data.productId) : null;
+      if (list) state.reviewsByProduct.set(data.productId, list.filter((r) => r.id !== rid));
+      emit('reviews');
+      return data;
     },
   };
 

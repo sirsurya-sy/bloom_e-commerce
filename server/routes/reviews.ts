@@ -15,6 +15,12 @@ const createReviewSchema = z.object({
   text: localizedTextSchema,
 });
 
+const updateReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5).optional(),
+  title: localizedTextSchema.optional(),
+  text: localizedTextSchema.optional(),
+});
+
 export function createReviewRoutes() {
   const router = new Hono<AppBindings>();
 
@@ -133,6 +139,57 @@ export function createReviewRoutes() {
     }
 
     return c.json(updated);
+  });
+
+  router.patch('/:id', requireAuth, async (c) => {
+    const parsed = await parseJsonBody(c, updateReviewSchema);
+    if (!parsed.ok) return parsed.response;
+
+    const user = c.get('user')!;
+    const db = c.get('db');
+    const reviewId = c.req.param('id');
+
+    const rows = await db.select().from(reviews).where(eq(reviews.id, reviewId)).limit(1);
+    const target = rows[0];
+    if (!target) {
+      return jsonError(c, 404, 'REVIEW_NOT_FOUND', 'Review not found');
+    }
+    if (target.userId !== user.id && user.role !== 'admin') {
+      return jsonError(c, 403, 'FORBIDDEN', 'You can only edit your own reviews');
+    }
+
+    const patch: Partial<typeof reviews.$inferInsert> = {};
+    if (parsed.data.rating !== undefined) patch.rating = parsed.data.rating;
+    if (parsed.data.title !== undefined) patch.title = parsed.data.title;
+    if (parsed.data.text !== undefined) patch.text = parsed.data.text;
+
+    const [saved] =
+      Object.keys(patch).length > 0
+        ? await db.update(reviews).set(patch).where(eq(reviews.id, reviewId)).returning()
+        : [target];
+
+    const stats = await getProductReviewStats(db, saved.productId);
+    const { userId: _uid, ...publicReview } = saved;
+    return c.json({ review: publicReview, stats });
+  });
+
+  router.delete('/:id', requireAuth, async (c) => {
+    const user = c.get('user')!;
+    const db = c.get('db');
+    const reviewId = c.req.param('id');
+
+    const rows = await db.select().from(reviews).where(eq(reviews.id, reviewId)).limit(1);
+    const target = rows[0];
+    if (!target) {
+      return jsonError(c, 404, 'REVIEW_NOT_FOUND', 'Review not found');
+    }
+    if (target.userId !== user.id && user.role !== 'admin') {
+      return jsonError(c, 403, 'FORBIDDEN', 'You can only delete your own reviews');
+    }
+
+    await db.delete(reviews).where(eq(reviews.id, reviewId));
+    const stats = await getProductReviewStats(db, target.productId);
+    return c.json({ ok: true, productId: target.productId, stats });
   });
 
   return router;

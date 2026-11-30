@@ -224,27 +224,60 @@ window.Bloom = window.Bloom || {};
     const m = document.createElement('div');
     m.className = 'menu ' + (opts.cls || '');
     m.setAttribute('role', 'menu');
+    m.setAttribute('data-lenis-prevent', '');
     m.innerHTML = html;
     m._anchor = anchor;
     document.body.appendChild(m);
-    const r = anchor.getBoundingClientRect();
-    const mw = m.offsetWidth;
-    let left = opts.align === 'left' ? r.left : r.right - mw;
-    left = Math.max(8, Math.min(left, window.innerWidth - mw - 8));
-    m.style.left = left + window.scrollX + 'px';
-    m.style.top = r.bottom + window.scrollY + 6 + 'px';
-    m.style.transformOrigin = opts.align === 'left' ? 'top left' : 'top right';
+    const positionMenu = () => {
+      if (!m.isConnected || !anchor.isConnected) { closeMenus(); return; }
+      const r = anchor.getBoundingClientRect();
+      const mw = m.offsetWidth;
+      const mh = m.offsetHeight;
+      let left = opts.align === 'left' ? r.left : r.right - mw;
+      left = Math.max(8, Math.min(left, window.innerWidth - mw - 8));
+      let top = r.bottom + 6;
+      if (top + mh > window.innerHeight - 8 && r.top - mh - 6 >= 8) {
+        top = r.top - mh - 6;
+        m.style.transformOrigin = opts.align === 'left' ? 'bottom left' : 'bottom right';
+      } else {
+        top = Math.max(8, Math.min(top, window.innerHeight - mh - 8));
+        m.style.transformOrigin = opts.align === 'left' ? 'top left' : 'top right';
+      }
+      m.style.left = left + 'px';
+      m.style.top = top + 'px';
+    };
+    m._reposition = positionMenu;
+    positionMenu();
     m.querySelectorAll('.list-item').forEach((li, i) => { [...li.children].forEach((c) => (c.style.animationDelay = i * 25 + 'ms')); });
     anchor.setAttribute('aria-expanded', 'true');
     const off = (e) => { if (!m.contains(e.target) && !anchor.contains(e.target)) closeMenus(); };
+    let closed = false;
+    let pointerAttached = false;
+    let posRaf = 0;
+    const onScrollOrResize = () => {
+      if (closed || posRaf) return;
+      posRaf = requestAnimationFrame(() => {
+        posRaf = 0;
+        positionMenu();
+      });
+    };
+    window.addEventListener('scroll', onScrollOrResize, { passive: true, capture: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    menuCleanup = () => {
+      closed = true;
+      if (posRaf) cancelAnimationFrame(posRaf);
+      if (pointerAttached) document.removeEventListener('pointerdown', off);
+      window.removeEventListener('scroll', onScrollOrResize, { capture: true });
+      window.removeEventListener('resize', onScrollOrResize);
+    };
     menuTimer = setTimeout(() => {
+      if (closed) return;
       document.addEventListener('pointerdown', off);
-      menuCleanup = () => document.removeEventListener('pointerdown', off);
+      pointerAttached = true;
     });
     return m;
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
-  window.addEventListener('resize', closeMenus);
 
   /* ==================== Theme ==================== */
   function prefs() { return B.store.get('prefs', {}) || {}; }
@@ -255,10 +288,30 @@ window.Bloom = window.Bloom || {};
     });
   }
 
+  let themeSyncTimer = 0;
+  function queuePrefSync(patch) {
+    if (!db.auth.current()) return;
+    clearTimeout(themeSyncTimer);
+    themeSyncTimer = setTimeout(() => {
+      db.api('/api/auth/profile', { method: 'PATCH', json: { preferences: patch } })
+        .then((res) => {
+          const cur = db.auth.current();
+          if (cur && res && res.user) Object.assign(cur, res.user);
+        })
+        .catch(() => {});
+    }, 350);
+  }
+
   let activeThemeVt = null;
   function setTheme(patch, ev, opts = {}) {
     const p = Object.assign(prefs(), patch);
     try { localStorage.setItem('bloom.prefs', JSON.stringify(p)); } catch (_) {}
+    if (!opts.skipSync && (patch.seed || patch.mode)) {
+      queuePrefSync({
+        ...(patch.seed ? { seed: String(p.seed).toUpperCase() } : {}),
+        ...(patch.mode ? { mode: p.mode } : {}),
+      });
+    }
     const run = () => {
       M3ColorEngine.apply(p.seed || M3ColorEngine.DEFAULT_SEED, M3ColorEngine.resolveMode(p.mode));
       updateModeIcons();
@@ -332,7 +385,7 @@ window.Bloom = window.Bloom || {};
   function openThemeMenu(anchor) {
     const m = openMenu(anchor, themeMenuHtml(), { cls: 'theme-menu-wrap' });
     if (!m) return;
-    const refresh = () => { if (m.isConnected) m.innerHTML = themeMenuHtml(); };
+    const refresh = () => { if (m.isConnected) { m.innerHTML = themeMenuHtml(); m._reposition && m._reposition(); } };
     m.addEventListener('click', (e) => {
       const s = e.target.closest('[data-seed]'); const md = e.target.closest('[data-mode]'); const rs = e.target.closest('[data-reset-theme]');
       if (s) setTheme({ seed: s.dataset.seed }, e, { onApplied: refresh });
@@ -361,6 +414,18 @@ window.Bloom = window.Bloom || {};
   const NAV = [{ key: 'home', href: 'index.html', label: 'nav.home', icon: 'home' }, ...NAV_LEFT];
   const page = () => document.body.dataset.page || '';
 
+  function avatarHtml(u, cls = '') {
+    if (!u) return '';
+    const pref = u.preferences || {};
+    const bg = /^#[0-9A-Fa-f]{6}$/.test(pref.avatarColor || '') ? pref.avatarColor : '';
+    const icon = pref.avatarIcon && pref.avatarIcon !== 'initial' ? pref.avatarIcon : '';
+    const style = bg ? ` style="background:${bg};color:#fff"` : '';
+    const inner = icon
+      ? `<span class="material-symbols-rounded" style="font-size:${cls.includes('xl') ? '36px' : cls.includes('lg') ? '26px' : '20px'}">${esc(icon)}</span>`
+      : esc((u.name || '?').charAt(0));
+    return `<span class="avatar ${cls}"${style}>${inner}</span>`;
+  }
+
   function headerHtml() {
     const u = db.auth.current();
     return `
@@ -381,7 +446,7 @@ window.Bloom = window.Bloom || {};
         <span class="badge-wrap hide-mobile"><a class="icon-btn ${page() === 'wishlist' ? 'selected' : ''}" href="wishlist.html" aria-label="${t('nav.wishlist')}" title="${t('nav.wishlist')}" data-wish-target><span class="material-symbols-rounded ${page() === 'wishlist' ? 'fill' : ''}">favorite</span></a><span class="badge" data-badge="wish"></span></span>
         <span class="badge-wrap"><a class="icon-btn ${page() === 'cart' ? 'selected' : ''}" href="cart.html" aria-label="${t('nav.cart')}" title="${t('nav.cart')}" data-cart-target><span class="material-symbols-rounded ${page() === 'cart' ? 'fill' : ''}">shopping_bag</span></a><span class="badge" data-badge="cart"></span></span>
         ${u
-          ? `<button class="account-btn" type="button" data-open-account aria-haspopup="menu" aria-expanded="false" aria-label="${t('nav.account')}"><span class="avatar">${esc(u.name.charAt(0))}</span></button>`
+          ? `<button class="account-btn" type="button" data-open-account aria-haspopup="menu" aria-expanded="false" aria-label="${t('nav.account')}">${avatarHtml(u)}</button>`
           : `<a class="icon-btn" href="login.html" aria-label="${t('nav.login')}" title="${t('nav.login')}"><span class="material-symbols-rounded">person</span></a>`}
         <a class="btn btn-filled btn-sm hide-tablet" href="catalog.html" style="margin-inline-start:4px" data-i18n="action.shopNow">${t('action.shopNow')}</a>
       </div>
@@ -391,10 +456,12 @@ window.Bloom = window.Bloom || {};
   function accountMenuHtml() {
     const u = db.auth.current();
     if (!u) return '';
-    return `<div class="menu-header"><span class="avatar lg">${esc(u.name.charAt(0))}</span><div style="min-width:0"><div class="title-medium">${esc(u.name)}</div><div class="body-small muted" style="overflow:hidden;text-overflow:ellipsis">${esc(u.email)}</div></div></div><hr>
+    return `<div class="menu-header">${avatarHtml(u, 'lg')}<div style="min-width:0"><div class="title-medium">${esc(u.name)}</div><div class="body-small muted" style="overflow:hidden;text-overflow:ellipsis">${esc(u.email)}</div></div></div><hr>
+      <a class="list-item" href="account.html"><span class="material-symbols-rounded">space_dashboard</span><span>${t('nav.dashboard')}</span></a>
       <a class="list-item" href="orders.html"><span class="material-symbols-rounded">receipt_long</span><span>${t('nav.orders')}</span></a>
       <a class="list-item" href="wishlist.html"><span class="material-symbols-rounded">favorite</span><span>${t('nav.wishlist')}</span></a>
       <a class="list-item" href="tracking.html"><span class="material-symbols-rounded">package_2</span><span>${t('nav.track')}</span></a>
+      <a class="list-item" href="account.html?tab=settings"><span class="material-symbols-rounded">tune</span><span>${t('nav.settings')}</span></a>
       ${u.role === 'admin' ? `<a class="list-item" href="admin.html"><span class="material-symbols-rounded">dashboard</span><span>${t('nav.admin')}</span></a>` : ''}
       <hr><button class="list-item" type="button" data-logout><span class="material-symbols-rounded">logout</span><span>${t('nav.logout')}</span></button>`;
   }
@@ -406,7 +473,7 @@ window.Bloom = window.Bloom || {};
       { key: 'shop', href: 'catalog.html', icon: 'local_florist', label: 'nav.shop' },
       { key: 'wishlist', href: 'wishlist.html', icon: 'favorite', label: 'nav.wishlist', badge: 'wish' },
       { key: 'cart', href: 'cart.html', icon: 'shopping_bag', label: 'nav.cart', badge: 'cart' },
-      { key: 'account', href: u ? 'orders.html' : 'login.html', icon: 'person', label: 'nav.account' },
+      { key: 'account', href: u ? 'account.html' : 'login.html', icon: 'person', label: 'nav.account' },
     ];
     return items.map((n) => `<a href="${n.href}" class="${n.key === page() ? 'active' : ''}" ${n.key === 'cart' ? 'data-cart-target' : ''}><span class="nb-icon"><span class="material-symbols-rounded">${n.icon}</span>${n.badge ? `<span class="badge" data-badge="${n.badge}"></span>` : ''}</span><span data-i18n="${n.label}">${t(n.label)}</span></a>`).join('');
   }
@@ -460,7 +527,7 @@ window.Bloom = window.Bloom || {};
       <div class="drawer-label">${t('nav.myAccount')}</div>
       <a href="wishlist.html" class="${page() === 'wishlist' ? 'active' : ''}"><span class="material-symbols-rounded">favorite</span>${t('nav.wishlist')}</a>
       <a href="cart.html" class="${page() === 'cart' ? 'active' : ''}"><span class="material-symbols-rounded">shopping_bag</span>${t('nav.cart')}</a>
-      ${u ? `<a href="orders.html"><span class="material-symbols-rounded">receipt_long</span>${t('nav.orders')}</a>${u.role === 'admin' ? `<a href="admin.html"><span class="material-symbols-rounded">dashboard</span>${t('nav.admin')}</a>` : ''}<a href="#" data-logout><span class="material-symbols-rounded">logout</span>${t('nav.logout')}</a>`
+      ${u ? `<a href="account.html"><span class="material-symbols-rounded">space_dashboard</span>${t('nav.dashboard')}</a><a href="orders.html"><span class="material-symbols-rounded">receipt_long</span>${t('nav.orders')}</a><a href="account.html?tab=settings"><span class="material-symbols-rounded">tune</span>${t('nav.settings')}</a>${u.role === 'admin' ? `<a href="admin.html"><span class="material-symbols-rounded">dashboard</span>${t('nav.admin')}</a>` : ''}<a href="#" data-logout><span class="material-symbols-rounded">logout</span>${t('nav.logout')}</a>`
         : `<a href="login.html"><span class="material-symbols-rounded">login</span>${t('nav.login')}</a><a href="register.html"><span class="material-symbols-rounded">person_add</span>${t('nav.register')}</a>`}
       <div class="drawer-label">${t('action.lang')}</div>
       <div style="padding:0 16px"><div class="segmented block">${['id', 'en'].map((l) => `<button type="button" class="${B.i18n.lang() === l ? 'selected' : ''}" data-set-lang="${l}"><span class="material-symbols-rounded">check</span>${l === 'id' ? 'Indonesia' : 'English'}</button>`).join('')}</div></div>`;
@@ -926,7 +993,12 @@ window.Bloom = window.Bloom || {};
       });
     }
   });
-  document.addEventListener('bloom:langchange', () => { renderShell(); });
+  document.addEventListener('bloom:langchange', (e) => {
+    renderShell();
+    if (e.detail && !e.detail.silentSync && e.detail.lang) {
+      queuePrefSync({ lang: e.detail.lang });
+    }
+  });
 
   window.addEventListener('scroll', () => syncAppBar(window.scrollY), { passive: true });
 
@@ -977,5 +1049,5 @@ window.Bloom = window.Bloom || {};
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
-  B.ui = { esc, param, navigate, syncAppBar, snackbar, dialog, confirm, productCard, productImage, flowerArt, stars, statusPill, orderItemList, flyToCart, heartBurst, confetti, countUp, empty, tabs, observeReveal, promptAuth, authGate, requireAuth, requireAdmin, openMenu, closeMenus, setTheme, logo, updateBadges, openSearch, SEEDS };
+  B.ui = { esc, param, navigate, syncAppBar, snackbar, dialog, confirm, avatarHtml, productCard, productImage, flowerArt, stars, statusPill, orderItemList, flyToCart, heartBurst, confetti, countUp, empty, tabs, observeReveal, promptAuth, authGate, requireAuth, requireAdmin, openMenu, closeMenus, setTheme, logo, updateBadges, openSearch, SEEDS };
 })(window.Bloom);

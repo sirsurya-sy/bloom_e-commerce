@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Context } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
-import type { UserAddress } from '../db/schema.js';
+import type { SavedAddress, UserAddress, UserPreferences } from '../db/schema.js';
 
 export const SESSION_COOKIE_NAME = 'bloom_session';
 export const ANON_COOKIE_NAME = 'bloom_anon';
@@ -14,6 +14,8 @@ export interface SafeUser {
   phone: string;
   role: 'customer' | 'admin';
   address: UserAddress | null;
+  addresses: SavedAddress[];
+  preferences: UserPreferences;
   createdAt: number;
 }
 
@@ -97,15 +99,39 @@ export function toSafeUser(row: {
   phone: string;
   role: string;
   address: UserAddress | null;
+  addresses?: SavedAddress[] | null;
+  preferences?: UserPreferences | null;
   createdAt: number;
 }): SafeUser {
+  const rawAddresses = Array.isArray(row.addresses) ? row.addresses : [];
+  const addresses: SavedAddress[] =
+    rawAddresses.length > 0
+      ? rawAddresses
+      : row.address
+        ? [{ id: 'addr_default', label: 'Utama', isDefault: true, ...row.address }]
+        : [];
+  const defaultAddr = addresses.find((a) => a.isDefault) || addresses[0] || null;
+  const legacyAddress: UserAddress | null =
+    row.address ??
+    (defaultAddr
+      ? {
+          name: defaultAddr.name,
+          phone: defaultAddr.phone,
+          address: defaultAddr.address,
+          city: defaultAddr.city,
+          postal: defaultAddr.postal,
+        }
+      : null);
+
   return {
     id: row.id,
     name: row.name,
     email: row.email,
     phone: row.phone,
     role: row.role === 'admin' ? 'admin' : 'customer',
-    address: row.address ?? null,
+    address: legacyAddress,
+    addresses,
+    preferences: row.preferences ?? {},
     createdAt: row.createdAt,
   };
 }

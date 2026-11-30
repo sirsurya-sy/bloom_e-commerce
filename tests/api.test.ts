@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApiApp } from '../server/app.js';
 import { createLocalPgliteDb, type LocalDbHandle } from '../server/db/local.js';
 import { seedDatabase } from '../server/db/seed.js';
-import { orders, products } from '../server/db/schema.js';
+import { orders, products, reviews } from '../server/db/schema.js';
 import type { StorageAdapter } from '../server/lib/storage.js';
 import { eq } from 'drizzle-orm';
 
@@ -464,5 +464,150 @@ describe('BLOOM API integration tests', () => {
     expect(h2.status).toBe(200);
     const c2 = (await h2.json()).review.helpful;
     expect(c2).toBe(c1 - 1);
+  });
+
+  it('supports customer dashboard, multi-addresses, personalization, review edits, session management, and safe account deletion', async () => {
+    const unauthDash = await req('/api/auth/dashboard');
+    expect(unauthDash.status).toBe(401);
+
+    const regRes = await req('/api/auth/register', {
+      method: 'POST',
+      json: { name: 'Rani Putri', email: 'rani.dash@example.com', phone: '0812999888', password: 'password123' },
+    });
+    expect(regRes.status).toBe(201);
+    const cookie1 = mergeCookies('', regRes);
+    const userId = (await regRes.json()).user.id;
+
+    // Second login creates a second active session
+    const login2 = await req('/api/auth/login', {
+      method: 'POST',
+      json: { email: 'rani.dash@example.com', password: 'password123' },
+    });
+    expect(login2.status).toBe(200);
+    const cookie2 = mergeCookies('', login2);
+
+    // Save multi-address book and personalization preferences
+    const profRes = await req('/api/auth/profile', {
+      method: 'PATCH',
+      cookie: cookie2,
+      json: {
+        addresses: [
+          { label: 'Rumah', name: 'Rani Putri', phone: '0812999888', address: 'Jl. Mawar 10', city: 'Jakarta Selatan', postal: '12430', isDefault: true },
+          { label: 'Kantor', name: 'Rani Office', phone: '0812999889', address: 'Jl. Sudirman 5', city: 'Jakarta Pusat', postal: '10220', isDefault: false },
+        ],
+        preferences: {
+          seed: '#5B7F5E',
+          mode: 'dark',
+          lang: 'en',
+          avatarColor: '#7A5BA6',
+          avatarIcon: 'local_florist',
+          bio: 'Suka bunga mawar dan lavender',
+          notifications: { orderUpdates: true, promoEmails: true },
+        },
+      },
+    });
+    expect(profRes.status).toBe(200);
+    const profBody = await profRes.json();
+    expect(profBody.user.addresses).toHaveLength(2);
+    expect(profBody.user.address?.city).toBe('Jakarta Selatan');
+    expect(profBody.user.preferences.seed).toBe('#5B7F5E');
+    expect(profBody.user.preferences.notifications.promoEmails).toBe(true);
+
+    // Partial preferences update preserves existing keys
+    const partialPref = await req('/api/auth/profile', {
+      method: 'PATCH',
+      cookie: cookie2,
+      json: { preferences: { mode: 'light' } },
+    });
+    expect(partialPref.status).toBe(200);
+    const partialUser = (await partialPref.json()).user;
+    expect(partialUser.preferences.mode).toBe('light');
+    expect(partialUser.preferences.seed).toBe('#5B7F5E');
+    expect(partialUser.preferences.bio).toBe('Suka bunga mawar dan lavender');
+
+    // Create a review, edit it, and verify dashboard shows it
+    const revCreate = await req('/api/reviews', {
+      method: 'POST',
+      cookie: cookie2,
+      json: {
+        productId: 'p01',
+        rating: 4,
+        title: { id: 'Bagus', en: 'Nice' },
+        text: { id: 'Rangkaiannya rapi', en: 'Neat bouquet' },
+      },
+    });
+    expect(revCreate.status).toBe(201);
+    const revId = (await revCreate.json()).review.id;
+
+    const revEdit = await req(`/api/reviews/${revId}`, {
+      method: 'PATCH',
+      cookie: cookie2,
+      json: { rating: 5, title: { id: 'Sangat Bagus', en: 'Great' } },
+    });
+    expect(revEdit.status).toBe(200);
+    expect((await revEdit.json()).review.rating).toBe(5);
+
+    // Create an active order -> blocks account deletion
+    const ordRes = await req('/api/orders', {
+      method: 'POST',
+      cookie: cookie2,
+      json: {
+        recipient: { name: 'Rani', phone: '0812999', address: 'Jl. Mawar', city: 'Jakarta', postal: '12430' },
+        delivery: { method: 'regular', date: '2026-12-01', slot: '09-12' },
+        payment: { method: 'bank' },
+        items: [{ productId: 'p01', size: 'm', qty: 1 }],
+      },
+    });
+    expect(ordRes.status).toBe(201);
+    const ordId = (await ordRes.json()).order.id;
+
+    const dashRes = await req('/api/auth/dashboard', { cookie: cookie2 });
+    expect(dashRes.status).toBe(200);
+    const dash = await dashRes.json();
+    expect(dash.stats.activeOrders).toBe(1);
+    expect(dash.stats.reviewCount).toBe(1);
+    expect(dash.sessions).toHaveLength(2);
+    expect(dash.sessions.every((s: Record<string, unknown>) => !('tokenHash' in s))).toBe(true);
+    expect(dash.activity.length).toBeGreaterThanOrEqual(3);
+
+    // Revoke other sessions
+    const revokeOthers = await req('/api/auth/sessions', { method: 'DELETE', cookie: cookie2 });
+    expect(revokeOthers.status).toBe(200);
+    const me1 = await req('/api/auth/me', { cookie: cookie1 });
+    expect((await me1.json()).user).toBeNull();
+
+    // Account delete fails with wrong password or active order
+    const delWrongPass = await req('/api/auth/account', {
+      method: 'DELETE',
+      cookie: cookie2,
+      json: { password: 'wrongpassword' },
+    });
+    expect(delWrongPass.status).toBe(400);
+
+    const delBlocked = await req('/api/auth/account', {
+      method: 'DELETE',
+      cookie: cookie2,
+      json: { password: 'password123' },
+    });
+    expect(delBlocked.status).toBe(409);
+
+    // Cancel active order so account can be deleted
+    const cancelRes = await req(`/api/orders/${ordId}/cancel`, { method: 'POST', cookie: cookie2 });
+    expect(cancelRes.status).toBe(200);
+
+    const delOk = await req('/api/auth/account', {
+      method: 'DELETE',
+      cookie: cookie2,
+      json: { password: 'password123' },
+    });
+    expect(delOk.status).toBe(200);
+
+    // Verify order & review are anonymized (userId: null) while user is gone
+    const [anonOrder] = await dbHandle.db.select().from(orders).where(eq(orders.id, ordId));
+    expect(anonOrder.userId).toBeNull();
+    const [anonReview] = await dbHandle.db.select().from(reviews).where(eq(reviews.id, revId));
+    expect(anonReview.userId).toBeNull();
+    expect(anonReview.userName).toBe('Pelanggan Bloom');
+    expect(userId).toBeTruthy();
   });
 });
