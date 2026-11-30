@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApiApp } from '../server/app.js';
 import { createLocalPgliteDb, type LocalDbHandle } from '../server/db/local.js';
 import { seedDatabase } from '../server/db/seed.js';
-import { orders, products, reviews } from '../server/db/schema.js';
+import { orderItems, orders, products, reviews } from '../server/db/schema.js';
 import type { StorageAdapter } from '../server/lib/storage.js';
 import { eq } from 'drizzle-orm';
 
@@ -609,5 +609,77 @@ describe('BLOOM API integration tests', () => {
     expect(anonReview.userId).toBeNull();
     expect(anonReview.userName).toBe('Pelanggan Bloom');
     expect(userId).toBeTruthy();
+  });
+
+  it('migrates legacy .jpg paths on re-seed, accepts avatarColor reset/custom hex, and unlocks tracking samples after pay', async () => {
+    const regRes = await req('/api/auth/register', {
+      method: 'POST',
+      json: { name: 'Mira', email: 'mira-regression@bloom.test', phone: '08123456', password: 'password123' },
+    });
+    expect(regRes.status).toBe(201);
+    const cookie = extractCookies(regRes);
+
+    // Custom hex & empty reset for avatarColor
+    const avCustom = await req('/api/auth/profile', {
+      method: 'PATCH',
+      cookie,
+      json: { preferences: { avatarColor: '#3B6BA5', avatarIcon: 'spa' } },
+    });
+    expect(avCustom.status).toBe(200);
+    expect((await avCustom.json()).user.preferences.avatarColor).toBe('#3B6BA5');
+
+    const avReset = await req('/api/auth/profile', {
+      method: 'PATCH',
+      cookie,
+      json: { preferences: { avatarColor: '', avatarIcon: '' } },
+    });
+    expect(avReset.status).toBe(200);
+    expect((await avReset.json()).user.preferences.avatarColor).toBe('');
+
+    // Full order variables & tracking sample gating before/after pay
+    const ordRes = await req('/api/orders', {
+      method: 'POST',
+      cookie,
+      json: {
+        recipient: { name: 'Dina', phone: '08123456', address: 'Jl. Melati', city: 'Bandung', postal: '40115', note: 'Titip satpam' },
+        sender: { name: 'Raka', anonymous: true },
+        delivery: { method: 'express', date: '2026-12-05', slot: '13-16' },
+        payment: { method: 'ewallet', channel: 'GoPay' },
+        items: [{ productId: 'p01', size: 'm', qty: 1, note: 'Pita cream' }],
+      },
+    });
+    expect(ordRes.status).toBe(201);
+    const { order } = await ordRes.json();
+    expect(order.recipient.note).toBe('Titip satpam');
+    expect(order.sender.anonymous).toBe(true);
+    expect(order.delivery.slot).toBe('13-16');
+    expect(order.payment.channel).toBe('GoPay');
+
+    const sampleBefore = await (await req('/api/tracking/sample', { cookie })).json();
+    expect(sampleBefore.samples.some((s: { id: string }) => s.id === order.id)).toBe(false);
+
+    const payRes = await req(`/api/orders/${order.id}/pay`, { method: 'POST', cookie });
+    expect(payRes.status).toBe(200);
+    const sampleAfter = await (await req('/api/tracking/sample', { cookie })).json();
+    expect(sampleAfter.samples.some((s: { id: string }) => s.id === order.id)).toBe(true);
+
+    // Seed migration converts legacy .jpg references in products & order_items to _converted.webp
+    await dbHandle.db
+      .update(products)
+      .set({ image: 'assets/products/p02.jpg', images: ['assets/products/p02.jpg'] })
+      .where(eq(products.id, 'p02'));
+    await dbHandle.db
+      .update(orderItems)
+      .set({ image: 'assets/products/p01.jpg' })
+      .where(eq(orderItems.orderId, order.id));
+
+    await seedDatabase(dbHandle.db);
+
+    const [migratedProd] = await dbHandle.db.select().from(products).where(eq(products.id, 'p02'));
+    expect(migratedProd.image).toBe('assets/products/p02_converted.webp');
+    expect(migratedProd.images).toEqual(['assets/products/p02_converted.webp']);
+
+    const [migratedItem] = await dbHandle.db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+    expect(migratedItem.image).toBe('assets/products/p01_converted.webp');
   });
 });

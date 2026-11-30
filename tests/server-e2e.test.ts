@@ -72,13 +72,26 @@ describe('Fullstack HTTP + Static Assets E2E', () => {
       '/js/account.js',
       '/js/admin.js',
       '/js/motion.js',
-      '/assets/products/p01.jpg',
+      '/assets/products/p01_converted.webp',
       '/assets/featured/slide-1.webp',
     ];
     for (const asset of staticAssets) {
       const res = await app.request(`http://localhost${asset}`);
       expect(res.status).toBe(200);
     }
+    const legacyJpgRes = await app.request('http://localhost/assets/products/p01.jpg');
+    expect(legacyJpgRes.status).toBe(404);
+
+    const loginHtml = await (await app.request('http://localhost/login.html')).text();
+    expect(loginHtml).toContain('data-toggle-pass');
+    expect(loginHtml).toContain('loginRemember');
+
+    const paymentHtml = await (await app.request('http://localhost/payment.html')).text();
+    expect(paymentHtml).toContain('downloadQrBtn');
+    expect(paymentHtml).toContain('confirmPayBtn');
+
+    const trackingHtml = await (await app.request('http://localhost/tracking.html')).text();
+    expect(trackingHtml).toContain('trk.lockedTitle');
   });
 
   it('does not expose backend source or config files over HTTP', async () => {
