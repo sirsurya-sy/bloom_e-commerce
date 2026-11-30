@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { count, eq, like } from 'drizzle-orm';
 import { hashPassword, uid } from '../lib/auth.js';
 import type {
   DeliveryInfo,
@@ -178,7 +178,7 @@ export function buildSeedProducts(now = Date.now()) {
     ...p,
     sku: `BLM-${String(idx + 1).padStart(3, '0')}`,
     sizePrices: null,
-    image: `assets/products/${p.id}.jpg`,
+    image: `assets/products/${p.id}_converted.webp`,
     images: [] as string[],
     dimensions: '± 42 × 32 cm',
     careTips: {
@@ -351,6 +351,39 @@ export async function seedDatabase(db: BloomDb, options: SeedOptions = {}) {
   const now = Date.now();
   const existingProducts = await db.select({ total: count() }).from(products);
   const hasProducts = Number(existingProducts[0]?.total ?? 0) > 0;
+
+  if (hasProducts) {
+    const legacyProducts = await db
+      .select({ id: products.id, image: products.image, images: products.images })
+      .from(products)
+      .where(like(products.image, 'assets/products/p%.jpg'));
+    for (const prod of legacyProducts) {
+      const nextImage = prod.image.replace(/^(assets\/products\/p\d+)\.jpg$/i, '$1_converted.webp');
+      const nextImages = (prod.images ?? []).map((src) =>
+        src.replace(/^(assets\/products\/p\d+)\.jpg$/i, '$1_converted.webp')
+      );
+      if (
+        nextImage !== prod.image ||
+        nextImages.some((src, idx) => src !== (prod.images ?? [])[idx])
+      ) {
+        await db
+          .update(products)
+          .set({ image: nextImage, images: nextImages })
+          .where(eq(products.id, prod.id));
+      }
+    }
+
+    const legacyItems = await db
+      .select({ id: orderItems.id, image: orderItems.image })
+      .from(orderItems)
+      .where(like(orderItems.image, 'assets/products/p%.jpg'));
+    for (const item of legacyItems) {
+      const nextImage = item.image.replace(/^(assets\/products\/p\d+)\.jpg$/i, '$1_converted.webp');
+      if (nextImage !== item.image) {
+        await db.update(orderItems).set({ image: nextImage }).where(eq(orderItems.id, item.id));
+      }
+    }
+  }
 
   if (!hasProducts) {
     const seededProducts = buildSeedProducts(now);
