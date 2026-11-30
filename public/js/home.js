@@ -471,6 +471,10 @@
     await db.ready;
     renderAll();
     initDragSlider();
+    document.dispatchEvent(new CustomEvent('bloom:home-rendered'));
+    requestAnimationFrame(() => {
+      B.motion?.alignHash?.({ immediate: true });
+    });
 
     document.getElementById('matcher')?.addEventListener('click', (e) => {
       const f = e.target.closest('[data-mf]');

@@ -46,7 +46,7 @@
   padding: clamp(18px, 2.5vw, 28px); align-items: stretch;
 }
 .matcher-controls { justify-content: center; padding: clamp(4px, 0.8vw, 12px) 0; }
-.matcher-result { display: flex; height: 100%; min-width: 0; }
+.matcher-result { display: flex; height: 100%; min-width: 0; min-height: 300px; }
 .matcher-result-card {
   width: 100%; height: 100%;
   background: var(--md-sys-color-surface); border-radius: var(--md-sys-shape-corner-extra-large);
@@ -67,6 +67,7 @@
 .featured-drag-section { overflow: hidden; }
 .drag-viewport {
   position: relative; width: 100%; overflow: hidden;
+  min-height: calc(clamp(320px, 43vw, 560px) + 48px);
   padding: 16px 0 32px; touch-action: pan-y; user-select: none;
   cursor: grab;
 }
@@ -147,7 +148,6 @@
 }
 .scroll-scribble {
   overflow: visible; pointer-events: none; flex-shrink: 0;
-  will-change: transform;
 }
 .scribble-stroke {
   fill: none; stroke: var(--md-sys-color-primary);
@@ -156,7 +156,6 @@
 .scribble-dot {
   fill: var(--md-sys-color-tertiary);
   transform-box: fill-box; transform-origin: center;
-  will-change: transform, opacity;
 }
 .scribble-matcher-arrow {
   width: 148px; height: 78px; margin-right: -12px;
@@ -180,7 +179,7 @@
 /* Orbital Arrangement Anatomy Section (Reference Image 2) */
 .anatomy-section { position: relative; overflow: hidden; padding: clamp(72px, 9vw, 120px) 0; }
 .anatomy-ribbon { position: absolute; inset: 0; pointer-events: none; z-index: 0; display: grid; place-items: center; opacity: 0.78; overflow: hidden; }
-.anatomy-ribbon svg { width: 112%; height: 100%; max-height: 600px; will-change: transform; }
+.anatomy-ribbon svg { width: 112%; height: 100%; max-height: 600px; }
 .anatomy-stage {
   position: relative; z-index: 1;
   min-height: 540px;
@@ -228,7 +227,6 @@
   background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
   animation: shape-morph 8s ease-in-out infinite;
   animation-delay: calc(var(--i, 0) * -2s);
-  will-change: border-radius, transform;
 }
 .anatomy-check .material-symbols-rounded {
   font-size: 20px;
@@ -253,7 +251,7 @@
 }
 .wave-svg {
   position: absolute; top: 16px; left: -4%; width: 108%; height: 450px;
-  pointer-events: none; z-index: 0; overflow: visible; will-change: transform;
+  pointer-events: none; z-index: 0; overflow: visible;
 }
 .wave-svg-text {
   font-family: var(--md-ref-typeface-plain);
@@ -272,11 +270,10 @@
 .wave-sparks {
   position: absolute; top: -40px; right: -76px; width: 76px; height: 76px;
   stroke: var(--md-sys-color-tertiary); stroke-width: 3.8; stroke-linecap: round;
-  overflow: visible; will-change: transform; transform-origin: 18% 82%;
+  overflow: visible; transform-origin: 18% 82%;
 }
 .wave-spark-line {
   transform-box: fill-box; transform-origin: left bottom;
-  will-change: transform, stroke-dashoffset;
 }
 .wave-cards-grid {
   position: relative; z-index: 1;
@@ -310,6 +307,7 @@
 }
 @media (max-width: 640px) {
   .hero-editorial { padding: 98px 0 108px; }
+  .drag-viewport { min-height: 368px; }
   .drag-slide { width: min(86vw, 360px); height: 320px; }
   .hero-wide { width: calc(100% - 2rem); }
   .matcher-result-card { grid-template-columns: 1fr; }

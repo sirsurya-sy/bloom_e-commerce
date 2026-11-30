@@ -126,24 +126,25 @@
     let hasPt = false;
     if (rawPt && !reduced) {
       const ptData = JSON.parse(rawPt);
-      if (ptData && Date.now() - Number(ptData.at || 0) < 6000) {
+      if (ptData && Date.now() - Number(ptData.at || 0) < 3000) {
         hasPt = true;
         document.documentElement.classList.add('pt-entering');
         global.__bloomPtFailsafe = setTimeout(() => {
           document.documentElement.classList.remove('pt-entering', 'pt-lifting');
-        }, 4200);
+        }, 1800);
       } else {
         global.sessionStorage.removeItem('bloom.pt');
       }
     }
 
     const path = (global.location && global.location.pathname) || '/';
+    const hasHash = Boolean(global.location && global.location.hash && global.location.hash !== '#');
     const isHome = path === '/' || /\/index\.html$/i.test(path);
-    if (!hasPt && !reduced && isHome) {
+    if (!hasPt && !hasHash && !reduced && isHome) {
       document.documentElement.classList.add('bloom-preloader-active');
       global.__bloomPreloaderFailsafe = setTimeout(() => {
         document.documentElement.classList.remove('bloom-preloader-active');
-      }, 6500);
+      }, 3500);
     }
   } catch (_) {}
 

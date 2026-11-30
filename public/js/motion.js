@@ -361,27 +361,11 @@ window.Bloom = window.Bloom || {};
   function initInteractiveCursor() {
     if (!finePointer() || reduced()) return;
 
-    const canvas = document.createElement('canvas');
-    canvas.className = 'bloom-cursor-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(canvas);
-    const ctx = canvas.getContext('2d');
-
-    const badge = document.createElement('div');
-    badge.className = 'bloom-cursor-badge';
-    badge.setAttribute('aria-hidden', 'true');
-    badge.innerHTML = '<span class="bloom-cursor-pill"><span class="cursor-diamond" aria-hidden="true"></span><span class="cursor-label"></span></span>';
-    const badgeLabel = badge.querySelector('.cursor-label');
-    document.body.appendChild(badge);
-
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      canvas.style.width = window.innerWidth + 'px';
-      canvas.style.height = window.innerHeight + 'px';
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
+    let canvas = null;
+    let ctx = null;
+    let badge = null;
+    let badgeLabel = null;
+    let initialized = false;
 
     const TRAIL_LEN = 14;
     const points = Array.from({ length: TRAIL_LEN }, () => ({ x: -200, y: -200 }));
@@ -395,19 +379,48 @@ window.Bloom = window.Bloom || {};
     let lastTarget = null;
     let hiddenInDrag = false;
 
+    function resizeCanvas() {
+      if (!canvas) return;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+    }
+
     function syncThemeColor() {
       const val = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim();
       if (val) themeColor = val;
     }
-    syncThemeColor();
-    document.addEventListener('bloom:change', syncThemeColor);
-    new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+
+    function ensureCursorNodes() {
+      if (initialized) return;
+      initialized = true;
+      canvas = document.createElement('canvas');
+      canvas.className = 'bloom-cursor-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(canvas);
+      ctx = canvas.getContext('2d');
+
+      badge = document.createElement('div');
+      badge.className = 'bloom-cursor-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.innerHTML = '<span class="bloom-cursor-pill"><span class="cursor-diamond" aria-hidden="true"></span><span class="cursor-label"></span></span>';
+      badgeLabel = badge.querySelector('.cursor-label');
+      document.body.appendChild(badge);
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      syncThemeColor();
+      document.addEventListener('bloom:change', syncThemeColor);
+      new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+    }
 
     function wake() {
       if (!rafId && !document.hidden) rafId = requestAnimationFrame(cursorLoop);
     }
 
     window.addEventListener('pointermove', (e) => {
+      ensureCursorNodes();
       tx = e.clientX;
       ty = e.clientY;
       if (!active) {
@@ -461,24 +474,27 @@ window.Bloom = window.Bloom || {};
     }, { passive: true });
 
     window.addEventListener('pointerdown', () => {
-      if (badge.classList.contains('active')) badge.classList.add('pressed');
+      if (badge && badge.classList.contains('active')) badge.classList.add('pressed');
     }, { passive: true });
-    window.addEventListener('pointerup', () => badge.classList.remove('pressed'), { passive: true });
-    window.addEventListener('pointercancel', () => badge.classList.remove('pressed'), { passive: true });
+    window.addEventListener('pointerup', () => badge && badge.classList.remove('pressed'), { passive: true });
+    window.addEventListener('pointercancel', () => badge && badge.classList.remove('pressed'), { passive: true });
 
     function resetCursor() {
       active = false;
       lastTarget = null;
       hiddenInDrag = false;
-      canvas.classList.remove('active');
-      badge.classList.remove('active', 'pressed');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (canvas && ctx) {
+        canvas.classList.remove('active');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      if (badge) badge.classList.remove('active', 'pressed');
     }
     document.addEventListener('mouseleave', resetCursor);
     window.addEventListener('pageshow', resetCursor);
 
     function cursorLoop() {
       rafId = 0;
+      if (!ctx || !canvas) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (!active) return;
 
@@ -524,22 +540,94 @@ window.Bloom = window.Bloom || {};
     }
   }
 
-  function setupAnchorLinks() {
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest('a[href^="#"]');
-      if (!a) return;
-      const hash = a.getAttribute('href');
-      if (!hash || hash === '#') return;
-      const target = document.querySelector(hash);
-      if (!target) return;
-      if (lenis) {
-        e.preventDefault();
+  function normalizePath(pathname) {
+    const clean = String(pathname || '/').replace(/\/index\.html$/i, '/');
+    return clean === '' ? '/' : clean;
+  }
+
+  function getHeaderOffset() {
+    const bar = document.querySelector('.app-bar');
+    return -((bar ? bar.offsetHeight : 72) + 16);
+  }
+
+  function revealElementTree(el) {
+    if (!el) return;
+    if (el.classList?.contains('reveal')) el.classList.add('in');
+    el.querySelectorAll?.('.reveal').forEach((r) => r.classList.add('in'));
+    if (el.hasAttribute?.('data-mask-reveal')) el.classList.add('mask-in');
+    el.querySelectorAll?.('[data-mask-reveal]').forEach((m) => m.classList.add('mask-in'));
+  }
+
+  let wakeLenisRaf = null;
+  let userHasScrolled = false;
+
+  function scrollToHash(hash = window.location.hash, opts = {}) {
+    if (!hash || hash === '#') return false;
+    let target = null;
+    try { target = document.querySelector(hash); } catch (_) { return false; }
+    if (!target) return false;
+    revealElementTree(target);
+    const offset = getHeaderOffset();
+    const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY + offset);
+    if (lenis && !reduced()) {
+      if (opts.immediate) {
+        lenis.scrollTo(top, { immediate: true, force: true });
+      } else {
         lenis.scrollTo(target, {
-          offset: -84,
-          duration: 1.65,
+          offset,
+          duration: 0.72,
           easing: (t) => 1 - Math.pow(1 - t, 4),
         });
       }
+      if (wakeLenisRaf) wakeLenisRaf();
+    } else {
+      window.scrollTo({ top, behavior: opts.immediate || reduced() ? 'auto' : 'smooth' });
+    }
+    updateScrollEffects(top, Math.max(0, document.documentElement.scrollHeight - window.innerHeight), true);
+    B.ui?.syncAppBar?.(top);
+    return true;
+  }
+
+  function alignHash(opts = {}) {
+    if (userHasScrolled && !opts.force) return false;
+    if (!window.location.hash || window.location.hash === '#') return false;
+    return scrollToHash(window.location.hash, { immediate: opts.immediate !== false });
+  }
+
+  function setupAnchorLinks() {
+    const markUserScrolled = () => { userHasScrolled = true; };
+    window.addEventListener('wheel', markUserScrolled, { passive: true, once: true });
+    window.addEventListener('touchmove', markUserScrolled, { passive: true, once: true });
+
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const raw = (a.getAttribute('href') || '').trim();
+      if (!raw || raw === '#' || raw.startsWith('javascript:')) return;
+
+      let dest;
+      try { dest = new URL(a.href, window.location.href); } catch (_) { return; }
+      if (!dest.hash || dest.hash === '#') return;
+      if (dest.protocol !== window.location.protocol) return;
+      if (dest.protocol !== 'file:' && dest.host !== window.location.host) return;
+      if (normalizePath(dest.pathname) !== normalizePath(window.location.pathname) || dest.search !== window.location.search) return;
+
+      let target = null;
+      try { target = document.querySelector(dest.hash); } catch (_) { return; }
+      if (!target) return;
+
+      e.preventDefault();
+      B.ui?.closeMenus?.();
+      const drawerScrim = document.querySelector('.drawer-scrim');
+      if (drawerScrim) drawerScrim.click();
+
+      if (window.location.hash !== dest.hash) {
+        try { history.pushState(null, '', dest.hash); } catch (_) {}
+      }
+      userHasScrolled = false;
+      scrollToHash(dest.hash, { immediate: false });
     });
   }
 
@@ -864,8 +952,8 @@ window.Bloom = window.Bloom || {};
     }
 
     try {
-      if (document.fonts && document.fonts.ready) {
-        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))]);
+      if (document.fonts && document.fonts.status !== 'loaded' && document.fonts.ready) {
+        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 180))]);
       }
     } catch (_) {}
 
@@ -874,6 +962,7 @@ window.Bloom = window.Bloom || {};
       buildMaskLines(el, false);
       el.style.visibility = '';
     }
+    alignHash({ immediate: true });
 
     if ('IntersectionObserver' in window) {
       if (maskRevealIo) maskRevealIo.disconnect();
@@ -980,7 +1069,7 @@ window.Bloom = window.Bloom || {};
   }
 
   // ---------- Shared Google Material You / M3 Expressive Shape Definitions ----------
-  const M3_N_PTS = 36;
+  const M3_N_PTS = 24;
   const M3_TWO_PI = Math.PI * 2;
 
   function sampleM3(radiusFn, radius = 82, phase = 0) {
@@ -1032,6 +1121,35 @@ window.Bloom = window.Bloom || {};
     ctx.closePath();
   }
 
+  function buildM3Path2D(coords) {
+    if (typeof Path2D === 'undefined') return null;
+    const p = new Path2D();
+    const n = coords.length >> 1;
+    const s = 1 / 84;
+    for (let i = 0; i < n; i++) {
+      const i0 = ((i - 1 + n) % n) * 2;
+      const i1 = i * 2;
+      const i2 = ((i + 1) % n) * 2;
+      const i3 = ((i + 2) % n) * 2;
+      const x0 = (coords[i0] - 100) * s;
+      const y0 = (coords[i0 + 1] - 100) * s;
+      const x1 = (coords[i1] - 100) * s;
+      const y1 = (coords[i1 + 1] - 100) * s;
+      const x2 = (coords[i2] - 100) * s;
+      const y2 = (coords[i2 + 1] - 100) * s;
+      const x3 = (coords[i3] - 100) * s;
+      const y3 = (coords[i3 + 1] - 100) * s;
+      const cp1x = x1 + (x2 - x0) / 6;
+      const cp1y = y1 + (y2 - y0) / 6;
+      const cp2x = x2 - (x3 - x1) / 6;
+      const cp2y = y2 - (y3 - y1) / 6;
+      if (i === 0) p.moveTo(x1, y1);
+      p.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2);
+    }
+    p.closePath();
+    return p;
+  }
+
   function initOpeningPreloader() {
     const isHome = document.body?.dataset?.page === 'home';
     const active = document.documentElement.classList.contains('bloom-preloader-active');
@@ -1075,14 +1193,15 @@ window.Bloom = window.Bloom || {};
     ];
 
     const shapeList = Object.values(M3_SHAPES);
+    const shapePaths = shapeList.map((coords) => buildM3Path2D(coords));
     let vw = window.innerWidth || 1280;
     let vh = window.innerHeight || 720;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     function resizeCanvas() {
       vw = window.innerWidth || 1280;
       vh = window.innerHeight || 720;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(vw * dpr);
       canvas.height = Math.round(vh * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1090,7 +1209,7 @@ window.Bloom = window.Bloom || {};
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
-    const totalShapes = vw < 640 ? 16 : 22;
+    const totalShapes = vw < 640 ? 10 : 14;
     const minDim = Math.min(vw, vh);
     const bodies = [];
     let spawned = 0;
@@ -1101,21 +1220,23 @@ window.Bloom = window.Bloom || {};
       const margin = Math.min(vw * 0.12, radius * 0.75);
       const x = margin + Math.random() * Math.max(40, vw - margin * 2);
       const y = -radius * (1.2 + Math.random() * 1.4);
+      const shapeIdx = index % shapeList.length;
       bodies.push({
         x,
         y,
         vx: (Math.random() - 0.5) * 180,
-        vy: 140 + Math.random() * 240,
+        vy: 190 + Math.random() * 240,
         angle: Math.random() * M3_TWO_PI,
         va: (Math.random() - 0.5) * 3.4,
         r: radius,
         mass: radius * radius,
-        shape: shapeList[index % shapeList.length],
+        shape: shapeList[shapeIdx],
+        path2d: shapePaths[shapeIdx],
         color: palette[(index * 5 + Math.floor(Math.random() * 2)) % palette.length],
       });
     }
 
-    const GRAVITY = 1750;
+    const GRAVITY = 2100;
     const RESTITUTION = 0.34;
     const FLOOR_FRICTION = 0.84;
     const AIR_DAMP = 0.996;
@@ -1133,8 +1254,7 @@ window.Bloom = window.Bloom || {};
         b.angle += b.va * dt;
       }
 
-      // 3 solver iterations for stable stacking without jitter
-      for (let iter = 0; iter < 3; iter++) {
+      for (let iter = 0; iter < 2; iter++) {
         for (let i = 0; i < bodies.length; i++) {
           const a = bodies[i];
           for (let j = i + 1; j < bodies.length; j++) {
@@ -1178,7 +1298,6 @@ window.Bloom = window.Bloom || {};
             }
           }
 
-          // Floor & side walls
           const effR = a.r * 0.92;
           if (a.y + effR > vh) {
             a.y = vh - effR;
@@ -1206,9 +1325,13 @@ window.Bloom = window.Bloom || {};
         ctx.translate(b.x, b.y);
         ctx.rotate(b.angle);
         ctx.fillStyle = b.color;
-        // M3_SHAPES are sampled around radius ~84 inside a 200x200 box
-        drawSmoothM3Canvas(ctx, b.shape, b.r / 84);
-        ctx.fill();
+        if (b.path2d) {
+          ctx.scale(b.r, b.r);
+          ctx.fill(b.path2d);
+        } else {
+          drawSmoothM3Canvas(ctx, b.shape, b.r / 84);
+          ctx.fill();
+        }
         ctx.restore();
       }
     }
@@ -1221,7 +1344,7 @@ window.Bloom = window.Bloom || {};
     }
 
     const startTime = performance.now();
-    const minDurationMs = 2150;
+    const minDurationMs = 900;
     let lastTime = startTime;
     let progress = 0;
     let rafId = 0;
@@ -1243,8 +1366,8 @@ window.Bloom = window.Bloom || {};
     function triggerCurtainTransition() {
       if (exiting) return;
       exiting = true;
-      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 1320));
-      const revealAt = Math.min(480, Math.round(liftMs * 0.36));
+      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 440));
+      const revealAt = Math.min(180, Math.round(liftMs * 0.34));
 
       requestAnimationFrame(() => {
         document.documentElement.classList.remove('bloom-preloader-active');
@@ -1259,7 +1382,7 @@ window.Bloom = window.Bloom || {};
         root.addEventListener('transitionend', (ev) => {
           if (ev.target === root && ev.propertyName === 'transform') finishPreloaderExit();
         }, { once: true });
-        setTimeout(finishPreloaderExit, liftMs + 220);
+        setTimeout(finishPreloaderExit, liftMs + 90);
       });
     }
 
@@ -1271,15 +1394,15 @@ window.Bloom = window.Bloom || {};
         const elapsed = now - startTime;
         const timeRatio = Math.min(1, elapsed / minDurationMs);
         const eased = 1 - Math.pow(1 - timeRatio, 2.2);
-        const maxAllowed = docReady && fontsReady ? 100 : elapsed > 3800 ? 100 : 94;
+        const maxAllowed = docReady && fontsReady ? 100 : elapsed > 1200 ? 100 : 94;
         const target = Math.min(maxAllowed, eased * 100);
-        progress += (target - progress) * Math.min(1, dt * 11);
-        if (maxAllowed === 100 && timeRatio >= 1 && progress > 99.4) progress = 100;
+        progress += (target - progress) * Math.min(1, dt * 14);
+        if (maxAllowed === 100 && timeRatio >= 1 && progress > 98.8) progress = 100;
 
         const displayPct = Math.min(100, Math.round(progress));
         counterEl.textContent = `${displayPct}%`;
 
-        const desiredSpawns = Math.min(totalShapes, Math.floor((progress / 95) * totalShapes) + 1);
+        const desiredSpawns = Math.min(totalShapes, Math.floor((progress / 92) * totalShapes) + 1);
         while (spawned < desiredSpawns) {
           spawnBody(spawned);
           spawned++;
@@ -1288,7 +1411,7 @@ window.Bloom = window.Bloom || {};
         if (progress >= 100 && spawned >= totalShapes) {
           completed = true;
           counterEl.textContent = '100%';
-          setTimeout(triggerCurtainTransition, 420);
+          setTimeout(triggerCurtainTransition, 110);
         }
       }
 
@@ -1471,7 +1594,7 @@ window.Bloom = window.Bloom || {};
     const heroSec = container.closest('.hero-editorial, .track-stage') || container.parentElement;
     let heroVisible = true;
     let targetNx = 0, targetNy = 0, curNx = 0, curNy = 0;
-    let rafId = 0, lastTickTime = 0;
+    let rafId = 0, wakeTimer = 0, lastTickTime = 0;
 
     if (finePointer() && heroSec) {
       heroSec.addEventListener('pointermove', (e) => {
@@ -1479,10 +1602,12 @@ window.Bloom = window.Bloom || {};
         const h = heroSec.clientHeight || window.innerHeight || 720;
         targetNx = (e.clientX / w - 0.5) * 2;
         targetNy = (e.clientY / h - 0.5) * 2;
+        wakeHeroShapes();
       }, { passive: true });
       heroSec.addEventListener('pointerleave', () => {
         targetNx = 0;
         targetNy = 0;
+        wakeHeroShapes();
       });
     }
 
@@ -1491,6 +1616,9 @@ window.Bloom = window.Bloom || {};
       if (!heroVisible || document.hidden) { lastTickTime = 0; return; }
       const dt = Math.min(50, Math.max(4, now - (lastTickTime || now - 16.7)));
       lastTickTime = now;
+
+      let anyMorphing = false;
+      let nextMorphMs = Infinity;
 
       // M3 Expressive stepped morph + damped spatial spring rotation + elastic scale pulse
       for (let i = 0; i < morphNodes.length; i++) {
@@ -1502,31 +1630,68 @@ window.Bloom = window.Bloom || {};
         const nextIdx = (stepIdx + 1) % count;
         const frac = (total - stepIdx * m.stepMs) / m.stepMs;
 
-        const moveU = frac < m.dwellRatio ? 0 : (frac - m.dwellRatio) / (1 - m.dwellRatio);
-        const springP = m3SpatialSpring(moveU);
-        const dPath = lerpShapePath(m.seq[idx], m.seq[nextIdx], springP, buf);
-        m.el.setAttribute('d', dPath);
+        if (frac < m.dwellRatio) {
+          if (m.settledStep !== stepIdx) {
+            m.settledStep = stepIdx;
+            m.el.setAttribute('d', ptsToSmoothPath(m.seq[idx]));
+            const rot = stepIdx * m.rotStepDeg;
+            m.el.style.transform = `rotate(${rot.toFixed(2)}deg) scale(1)`;
+          }
+          const msToMove = (m.dwellRatio - frac) * m.stepMs;
+          if (msToMove < nextMorphMs) nextMorphMs = msToMove;
+        } else {
+          anyMorphing = true;
+          m.settledStep = -1;
+          const moveU = (frac - m.dwellRatio) / (1 - m.dwellRatio);
+          const springP = m3SpatialSpring(moveU);
+          const dPath = lerpShapePath(m.seq[idx], m.seq[nextIdx], springP, buf);
+          m.el.setAttribute('d', dPath);
 
-        const baseAngle = stepIdx * m.rotStepDeg;
-        const rot = baseAngle + m.rotStepDeg * springP;
-        const pulse = 1 + 0.055 * Math.sin(Math.PI * moveU);
-        m.el.style.transform = `rotate(${rot.toFixed(2)}deg) scale(${pulse.toFixed(4)})`;
+          const baseAngle = stepIdx * m.rotStepDeg;
+          const rot = baseAngle + m.rotStepDeg * springP;
+          const pulse = 1 + 0.055 * Math.sin(Math.PI * moveU);
+          m.el.style.transform = `rotate(${rot.toFixed(2)}deg) scale(${pulse.toFixed(4)})`;
+        }
       }
 
-      const kMouse = 1 - Math.pow(1 - 0.055, dt / 16.67);
-      curNx += (targetNx - curNx) * kMouse;
-      curNy += (targetNy - curNy) * kMouse;
-      for (let i = 0; i < slots.length; i++) {
-        const s = slots[i];
-        s.mx = curNx * s.mouseFactor;
-        s.my = curNy * s.mouseFactor * 0.75;
+      const dxN = targetNx - curNx;
+      const dyN = targetNy - curNy;
+      const mouseMoving = Math.abs(dxN) + Math.abs(dyN) > 0.002;
+      if (mouseMoving) {
+        const kMouse = 1 - Math.pow(1 - 0.065, dt / 16.67);
+        curNx += dxN * kMouse;
+        curNy += dyN * kMouse;
+        for (let i = 0; i < slots.length; i++) {
+          const s = slots[i];
+          s.mx = curNx * s.mouseFactor;
+          s.my = curNy * s.mouseFactor * 0.75;
+        }
+        applySlotTransforms();
+      } else if (curNx !== targetNx || curNy !== targetNy) {
+        curNx = targetNx;
+        curNy = targetNy;
+        for (let i = 0; i < slots.length; i++) {
+          const s = slots[i];
+          s.mx = curNx * s.mouseFactor;
+          s.my = curNy * s.mouseFactor * 0.75;
+        }
+        applySlotTransforms();
       }
-      applySlotTransforms();
 
-      rafId = requestAnimationFrame(morphTick);
+      if (anyMorphing || mouseMoving) {
+        rafId = requestAnimationFrame(morphTick);
+      } else {
+        lastTickTime = 0;
+        if (Number.isFinite(nextMorphMs)) {
+          clearTimeout(wakeTimer);
+          wakeTimer = setTimeout(wakeHeroShapes, Math.max(16, Math.min(2000, Math.round(nextMorphMs))));
+        }
+      }
     }
 
     function wakeHeroShapes() {
+      clearTimeout(wakeTimer);
+      wakeTimer = 0;
       if (!rafId && heroVisible && !document.hidden) rafId = requestAnimationFrame(morphTick);
     }
 
@@ -1559,7 +1724,11 @@ window.Bloom = window.Bloom || {};
     document.documentElement.classList.remove('pt-entering', 'pt-lifting', 'pt-leaving');
     if (ptLayer) ptLayer.classList.remove('is-covering', 'is-covered', 'is-lifting');
     flushDeferredReveals();
-    if (lenis && !reduced()) lenis.start();
+    if (lenis && !reduced()) {
+      lenis.start();
+      if (wakeLenisRaf) wakeLenisRaf();
+    }
+    alignHash({ immediate: true });
   }
 
   function startLift(triggerHandwriting) {
@@ -1574,12 +1743,11 @@ window.Bloom = window.Bloom || {};
       if (!document.documentElement.classList.contains('pt-entered')) {
         document.documentElement.classList.add('pt-lifting');
       }
-      layer.classList.remove('is-covering', 'is-covered', 'is-lifting');
-      void layer.offsetWidth;
+      layer.classList.remove('is-covering', 'is-covered');
       layer.classList.add('is-lifting');
 
-      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 1320));
-      const revealAt = Math.min(480, Math.round(liftMs * 0.36));
+      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 440));
+      const revealAt = Math.min(160, Math.round(liftMs * 0.34));
 
       ptRevealTimer = setTimeout(() => {
         flushDeferredReveals();
@@ -1591,7 +1759,7 @@ window.Bloom = window.Bloom || {};
         finishLift();
       };
       if (ptPanel) ptPanel.addEventListener('animationend', ptLiftListener);
-      ptLiftTimer = setTimeout(finishLift, liftMs + 180);
+      ptLiftTimer = setTimeout(finishLift, liftMs + 80);
     });
   }
 
@@ -1611,7 +1779,7 @@ window.Bloom = window.Bloom || {};
     if (!entered && rawPt && !reduced()) {
       try {
         const ptData = JSON.parse(rawPt);
-        if (ptData && Date.now() - Number(ptData.at || 0) < 6000) entered = true;
+        if (ptData && Date.now() - Number(ptData.at || 0) < 3000) entered = true;
       } catch (_) {}
     }
 
@@ -1652,8 +1820,9 @@ window.Bloom = window.Bloom || {};
 
     const layer = ensureTransitionLayer();
     layer.classList.remove('is-covered', 'is-lifting', 'is-covering');
-    void layer.offsetWidth;
-    layer.classList.add('is-covering');
+    requestAnimationFrame(() => {
+      layer.classList.add('is-covering');
+    });
 
     let committed = false;
     const commit = () => {
@@ -1667,13 +1836,13 @@ window.Bloom = window.Bloom || {};
       window.location.href = dest.href;
     };
 
-    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 1200));
+    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 380));
     ptCoverListener = (ev) => {
       if (ev.target !== ptPanel || ev.animationName !== 'page-panel-cover') return;
       commit();
     };
     if (ptPanel) ptPanel.addEventListener('animationend', ptCoverListener);
-    ptCoverTimer = setTimeout(commit, coverMs + 140);
+    ptCoverTimer = setTimeout(commit, coverMs + 60);
   }
 
   function setupPageTransitions() {
@@ -1693,7 +1862,7 @@ window.Bloom = window.Bloom || {};
       if (!['http:', 'https:', 'file:'].includes(dest.protocol)) return;
       if (dest.protocol !== window.location.protocol) return;
       if (dest.protocol !== 'file:' && dest.host !== window.location.host) return;
-      if (dest.pathname === window.location.pathname && dest.search === window.location.search && dest.hash) return;
+      if (normalizePath(dest.pathname) === normalizePath(window.location.pathname) && dest.search === window.location.search && dest.hash) return;
 
       if (reduced()) return;
       e.preventDefault();
@@ -1709,12 +1878,14 @@ window.Bloom = window.Bloom || {};
       document.body.classList.remove('is-transitioning');
       document.documentElement.classList.add('pt-entered');
       document.documentElement.classList.remove('pt-entering', 'pt-lifting', 'pt-leaving');
-      if (lenis && !reduced()) lenis.start();
+      if (lenis && !reduced()) {
+        lenis.start();
+        if (wakeLenisRaf) wakeLenisRaf();
+      }
 
       const layer = ensureTransitionLayer();
       if (!reduced()) {
         layer.classList.remove('is-covering', 'is-covered', 'is-lifting');
-        void layer.offsetWidth;
         layer.classList.add('is-covered');
         document.body.classList.add('is-transitioning');
         if (lenis) lenis.stop();
@@ -1730,6 +1901,7 @@ window.Bloom = window.Bloom || {};
     const ptEntering = initPageTransition();
     const preloaderActive = !ptEntering && initOpeningPreloader();
     if (ptEntering) document.documentElement.classList.remove('bloom-preloader-active');
+    setupAnchorLinks();
     setupPageTransitions();
     if (ptEntering) startLift(true);
     initHeroShapes();
@@ -1739,19 +1911,23 @@ window.Bloom = window.Bloom || {};
     initTextMaskReveals();
     initMarquee();
     initInteractiveCursor();
-    setupAnchorLinks();
     document.addEventListener('bloom:langchange', () => requestAnimationFrame(() => {
       initFeelingHandwriting();
       rebuildTextMasks(true);
     }));
+    document.addEventListener('bloom:home-rendered', () => {
+      alignHash({ immediate: true });
+    });
     updateScrollEffects(window.scrollY, document.documentElement.scrollHeight - window.innerHeight, true);
 
-    const LenisClass = await loadLenis();
+    const pageName = document.body?.dataset?.page || '';
+    const needsSmoothScroll = ['home', 'shop', 'track', 'account'].includes(pageName) || document.documentElement.scrollHeight > window.innerHeight * 1.15;
+    const LenisClass = needsSmoothScroll && !reduced() ? await loadLenis() : null;
     if (LenisClass && !reduced()) {
       lenis = new LenisClass({
-        lerp: 0.062,
+        lerp: 0.11,
         smoothWheel: true,
-        wheelMultiplier: 0.72,
+        wheelMultiplier: 0.92,
         touchMultiplier: 1.15,
         prevent: (node) => !!node.closest?.('.scrim, .dialog, .drawer, .search-view, .menu'),
       });
@@ -1765,23 +1941,46 @@ window.Bloom = window.Bloom || {};
         B.ui?.syncAppBar?.(e.scroll);
       });
 
-      (function raf(time) {
+      let lenisRafId = 0;
+      let lenisKeepUntil = 0;
+      function lenisTick(time) {
+        lenisRafId = 0;
         lenis.raf(time);
         velocity *= 0.9;
-        requestAnimationFrame(raf);
-      })(performance.now());
+        if (lenis.isScrolling || Math.abs(lenis.velocity || 0) > 0.01 || time < lenisKeepUntil) {
+          lenisRafId = requestAnimationFrame(lenisTick);
+        }
+      }
+      wakeLenisRaf = () => {
+        lenisKeepUntil = performance.now() + 450;
+        if (!lenisRafId) lenisRafId = requestAnimationFrame(lenisTick);
+      };
+      ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown', 'scroll'].forEach((ev) => {
+        window.addEventListener(ev, wakeLenisRaf, { passive: true });
+      });
+      if (window.location.hash) alignHash({ immediate: true });
+      wakeLenisRaf();
     } else {
       window.addEventListener('scroll', () => {
         const limit = document.documentElement.scrollHeight - window.innerHeight;
         updateScrollEffects(window.scrollY, limit);
       }, { passive: true });
+      if (window.location.hash) alignHash({ immediate: true });
     }
   }
 
   B.motion = {
     stop: () => lenis && lenis.stop(),
     start: () => lenis && lenis.start(),
-    scrollTo: (target, opts) => (lenis ? lenis.scrollTo(target, opts) : window.scrollTo({ top: 0, behavior: 'smooth' })),
+    scrollTo: (target, opts) => {
+      if (lenis) {
+        lenis.scrollTo(target, opts);
+        if (wakeLenisRaf) wakeLenisRaf();
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    alignHash,
     instance: () => lenis,
     navigateTo,
   };
