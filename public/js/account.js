@@ -90,6 +90,9 @@
       'acc.set.avatarColor': 'Warna Latar Avatar',
       'acc.set.avatarIcon': 'Ikon Avatar',
       'acc.set.saveAvatar': 'Simpan Avatar',
+      'acc.set.avatarSaved': 'Avatar berhasil disimpan',
+      'acc.set.avatarCustom': 'Warna kustom avatar',
+      'acc.set.avatarDirty': 'Perubahan belum disimpan',
       'acc.set.themeTitle': 'Tema Material You & Bahasa',
       'acc.set.themeDesc': 'Tersinkronisasi ke akunmu sehingga tampilan tetap konsisten di semua perangkat.',
       'acc.set.language': 'Bahasa Tampilan',
@@ -210,6 +213,9 @@
       'acc.set.avatarColor': 'Avatar Accent Color',
       'acc.set.avatarIcon': 'Avatar Icon',
       'acc.set.saveAvatar': 'Save Avatar',
+      'acc.set.avatarSaved': 'Avatar saved successfully',
+      'acc.set.avatarCustom': 'Custom avatar color',
+      'acc.set.avatarDirty': 'Unsaved preview',
       'acc.set.themeTitle': 'Material You Theme & Language',
       'acc.set.themeDesc': 'Synced to your account so your preferred look stays consistent everywhere.',
       'acc.set.language': 'Display Language',
@@ -258,7 +264,67 @@
     actFilter: 'all',
     ordFilter: 'all',
     ordQ: '',
+    avatarDraft: null,
+    profileDraft: null,
   };
+
+  function getSavedAvatar(user = state.data?.user) {
+    const pref = user?.preferences || {};
+    return { color: pref.avatarColor || '', icon: pref.avatarIcon || 'initial' };
+  }
+
+  function getAvatarDraft() {
+    if (!state.avatarDraft) state.avatarDraft = getSavedAvatar();
+    return state.avatarDraft;
+  }
+
+  function isAvatarDirty() {
+    const saved = getSavedAvatar();
+    const draft = getAvatarDraft();
+    return draft.color !== saved.color || draft.icon !== saved.icon;
+  }
+
+  function captureProfileDraft() {
+    const nameEl = document.getElementById('setName');
+    const phoneEl = document.getElementById('setPhone');
+    const bioEl = document.getElementById('setBio');
+    if (!nameEl && !phoneEl && !bioEl) return;
+    state.profileDraft = {
+      name: nameEl ? nameEl.value : '',
+      phone: phoneEl ? phoneEl.value : '',
+      bio: bioEl ? bioEl.value : '',
+    };
+  }
+
+  function updateAvatarCardInPlace() {
+    const u = state.data?.user;
+    if (!u) return;
+    const draft = getAvatarDraft();
+    const dirty = isAvatarDirty();
+    const previewHost = document.getElementById('avatarPreviewHost');
+    if (previewHost) {
+      const previewUser = {
+        ...u,
+        name: state.profileDraft?.name?.trim() || document.getElementById('setName')?.value?.trim() || u.name,
+        preferences: { ...(u.preferences || {}), avatarColor: draft.color, avatarIcon: draft.icon },
+      };
+      previewHost.innerHTML = ui.avatarHtml(previewUser, 'xl');
+    }
+    const dirtyEl = document.getElementById('avatarDirtyHint');
+    if (dirtyEl) dirtyEl.hidden = !dirty;
+    const codeEl = document.getElementById('avColorCode');
+    if (codeEl) codeEl.textContent = draft.color || 'DEFAULT';
+    const pickerEl = document.getElementById('avCustomColor');
+    if (pickerEl && /^#[0-9A-Fa-f]{6}$/.test(draft.color)) pickerEl.value = draft.color;
+    document.querySelectorAll('[data-av-color]').forEach((btn) => {
+      btn.classList.toggle('selected', (btn.dataset.avColor || '') === draft.color);
+    });
+    document.querySelectorAll('[data-av-icon]').forEach((btn) => {
+      btn.classList.toggle('selected', btn.dataset.avIcon === draft.icon);
+    });
+    const saveBtn = document.getElementById('saveAvatarBtn');
+    if (saveBtn) saveBtn.disabled = !dirty;
+  }
 
   function getTabFromUrl() {
     const p = ui.param('tab');
@@ -267,6 +333,7 @@
 
   function setTab(nextTab) {
     if (!VALID_TABS.includes(nextTab)) return;
+    if (state.tab === 'settings' && nextTab !== 'settings') captureProfileDraft();
     state.tab = nextTab;
     try {
       const url = new URL(location.href);
@@ -279,7 +346,11 @@
   }
 
   async function refreshDashboard() {
+    if (state.tab === 'settings') captureProfileDraft();
     state.data = await db.auth.dashboard();
+    if (!state.avatarDraft || !isAvatarDirty()) {
+      state.avatarDraft = getSavedAvatar(state.data.user);
+    }
     renderHero();
     renderTabs();
     renderPanel();
@@ -374,7 +445,7 @@
           ${o.status === 'awaiting_payment' ? `<a href="payment.html?order=${encodeURIComponent(o.id)}" class="btn btn-filled btn-sm" data-ripple>${i18n.lang() === 'en' ? 'Pay Now' : 'Bayar Sekarang'}</a>` : ''}
           ${o.status === 'awaiting_payment' ? `<button type="button" class="btn btn-outlined btn-sm" data-cancel-order="${ui.esc(o.id)}" data-ripple>${t('acc.ord.cancel')}</button>` : ''}
           <button type="button" class="btn btn-text btn-sm" data-reorder="${ui.esc(o.id)}" data-ripple><span class="material-symbols-rounded">replay</span><span>${t('acc.ord.reorder')}</span></button>
-          <a href="tracking.html?order=${encodeURIComponent(o.id)}" class="btn btn-tonal btn-sm" data-ripple>${t('nav.track')}</a>
+          ${o.status !== 'awaiting_payment' ? `<a href="tracking.html?order=${encodeURIComponent(o.id)}" class="btn btn-tonal btn-sm" data-ripple>${t('nav.track')}</a>` : ''}
         </div>
       </div>
     </article>`;
@@ -632,27 +703,42 @@
     const seed = (pref.seed || localPrefs.seed || M3ColorEngine.DEFAULT_SEED).toUpperCase();
     const mode = pref.mode || localPrefs.mode || 'light';
     const lang = pref.lang || i18n.lang();
-    const avatarColor = pref.avatarColor || '';
-    const avatarIcon = pref.avatarIcon || 'initial';
+    const avDraft = getAvatarDraft();
+    const avatarColor = avDraft.color;
+    const avatarIcon = avDraft.icon;
+    const customAvatarHex = /^#[0-9A-Fa-f]{6}$/.test(avatarColor) ? avatarColor : seed;
+    const avDirty = isAvatarDirty();
     const notif = pref.notifications || {};
+
+    const pDraft = state.profileDraft;
+    const nameVal = pDraft ? pDraft.name : u.name;
+    const phoneVal = pDraft ? pDraft.phone : (u.phone || '');
+    const bioVal = pDraft ? pDraft.bio : (pref.bio || '');
+    const previewUser = {
+      ...u,
+      preferences: { ...pref, avatarColor, avatarIcon },
+    };
 
     root.innerHTML = `
       <div class="acc-two tab-panel">
         <form id="profileForm" class="card card-elevated stack" style="gap:16px;--field-bg:var(--md-sys-color-surface-container-low)">
           <h2 class="title-large">${t('acc.set.profileTitle')}</h2>
-          <div class="field"><div class="field-box"><input id="setName" required value="${ui.esc(u.name)}" placeholder=" "><label for="setName">${t('auth.name')}</label></div></div>
-          <div class="field"><div class="field-box"><input id="setEmail" disabled value="${ui.esc(u.email)}" placeholder=" "><label for="setEmail">${t('auth.email')}</label></div></div>
-          <div class="field"><div class="field-box"><input id="setPhone" value="${ui.esc(u.phone || '')}" placeholder=" "><label for="setPhone">${t('auth.phone')}</label></div></div>
-          <div class="field"><div class="field-box"><textarea id="setBio" maxlength="240" placeholder=" ">${ui.esc(pref.bio || '')}</textarea><label for="setBio">${t('acc.set.bio')}</label></div></div>
+          <div class="field"><div class="field-box"><input id="setName" type="text" required minlength="1" maxlength="100" autocomplete="name" value="${ui.esc(nameVal)}" placeholder=" "><label for="setName">${t('auth.name')}</label></div></div>
+          <div class="field"><div class="field-box"><input id="setEmail" type="email" disabled value="${ui.esc(u.email)}" placeholder=" "><label for="setEmail">${t('auth.email')}</label></div></div>
+          <div class="field"><div class="field-box"><input id="setPhone" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+\\-\\s()]{4,30}" data-input-kind="phone" autocomplete="tel" value="${ui.esc(phoneVal)}" placeholder=" "><label for="setPhone">${t('auth.phone')}</label></div></div>
+          <div class="field"><div class="field-box"><textarea id="setBio" maxlength="240" placeholder=" ">${ui.esc(bioVal)}</textarea><label for="setBio">${t('acc.set.bio')}</label></div><div class="support" id="setBioCount" style="text-align:right">${bioVal.length}/240</div></div>
           <button type="submit" class="btn btn-filled" data-ripple><span class="material-symbols-rounded">save</span><span>${t('acc.set.saveProfile')}</span></button>
         </form>
 
         <div class="card card-elevated stack" style="gap:16px">
-          <h2 class="title-large">${t('acc.set.avatarTitle')}</h2>
+          <div class="row row-between row-wrap" style="gap:8px">
+            <h2 class="title-large">${t('acc.set.avatarTitle')}</h2>
+            <span class="pill tertiary" id="avatarDirtyHint" ${avDirty ? '' : 'hidden'}>${t('acc.set.avatarDirty')}</span>
+          </div>
           <div class="row" style="gap:16px">
-            <div id="avatarPreviewHost">${ui.avatarHtml(u, 'xl')}</div>
+            <div id="avatarPreviewHost">${ui.avatarHtml(previewUser, 'xl')}</div>
             <div class="stack" style="gap:4px">
-              <strong>${ui.esc(u.name)}</strong>
+              <strong id="avatarPreviewName">${ui.esc(u.name)}</strong>
               <span class="body-small muted">${ui.esc(u.email)}</span>
             </div>
           </div>
@@ -665,6 +751,11 @@
                 return `<button type="button" class="avatar-swatch ${isSel ? 'selected' : ''}" data-av-color="${c}" style="background:${bg}" aria-label="${c || 'Default'}"></button>`;
               }).join('')}
             </div>
+            <label class="custom-seed" style="margin-top:6px;margin-bottom:0">
+              <input type="color" value="${customAvatarHex}" id="avCustomColor">
+              <span>${t('acc.set.avatarCustom')}</span>
+              <code style="margin-inline-start:auto" class="label-medium" id="avColorCode">${avatarColor || 'DEFAULT'}</code>
+            </label>
           </div>
           <div class="stack" style="gap:8px">
             <span class="label-large">${t('acc.set.avatarIcon')}</span>
@@ -675,6 +766,10 @@
                 </button>`).join('')}
             </div>
           </div>
+          <button type="button" class="btn btn-filled" id="saveAvatarBtn" ${avDirty ? '' : 'disabled'} data-ripple>
+            <span class="material-symbols-rounded">save</span>
+            <span>${t('acc.set.saveAvatar')}</span>
+          </button>
         </div>
 
         <div class="card card-elevated stack" style="gap:16px">
@@ -737,9 +832,9 @@
         <div class="acc-two">
           <form id="passwordForm" class="card card-elevated stack" style="gap:16px;--field-bg:var(--md-sys-color-surface-container-low)">
             <h2 class="title-large">${t('acc.sec.passTitle')}</h2>
-            <div class="field"><div class="field-box"><input id="secCurPass" type="password" required placeholder=" "><label for="secCurPass">${t('acc.sec.curPass')}</label></div></div>
-            <div class="field"><div class="field-box"><input id="secNewPass" type="password" minlength="6" required placeholder=" "><label for="secNewPass">${t('acc.sec.newPass')}</label></div></div>
-            <div class="field"><div class="field-box"><input id="secConfPass" type="password" minlength="6" required placeholder=" "><label for="secConfPass">${t('acc.sec.confPass')}</label></div></div>
+            <div class="field has-trail"><div class="field-box"><input id="secCurPass" type="password" required maxlength="128" autocomplete="current-password" placeholder=" "><label for="secCurPass">${t('acc.sec.curPass')}</label><button type="button" class="icon-btn sm trail" data-toggle-pass aria-label="${ui.esc(t('auth.showPass'))}" aria-pressed="false"><span class="material-symbols-rounded">visibility</span></button></div></div>
+            <div class="field has-trail"><div class="field-box"><input id="secNewPass" type="password" minlength="6" maxlength="128" required autocomplete="new-password" placeholder=" "><label for="secNewPass">${t('acc.sec.newPass')}</label><button type="button" class="icon-btn sm trail" data-toggle-pass aria-label="${ui.esc(t('auth.showPass'))}" aria-pressed="false"><span class="material-symbols-rounded">visibility</span></button></div></div>
+            <div class="field has-trail"><div class="field-box"><input id="secConfPass" type="password" minlength="6" maxlength="128" required autocomplete="new-password" placeholder=" "><label for="secConfPass">${t('acc.sec.confPass')}</label><button type="button" class="icon-btn sm trail" data-toggle-pass aria-label="${ui.esc(t('auth.showPass'))}" aria-pressed="false"><span class="material-symbols-rounded">visibility</span></button></div></div>
             <button type="submit" class="btn btn-filled" data-ripple><span class="material-symbols-rounded">lock_reset</span><span>${t('acc.sec.passTitle')}</span></button>
           </form>
 
@@ -808,12 +903,12 @@
       title: existing ? t('acc.addr.edit') : t('acc.addr.add'),
       icon: 'location_on',
       body: `<form id="addrDlgForm" class="form-grid" style="--field-bg:var(--md-sys-color-surface-container-high)">
-        <div class="field span-2"><div class="field-box"><input id="dlgAddrLabel" required value="${ui.esc(a.label)}" placeholder=" "><label for="dlgAddrLabel">${t('acc.addr.label')}</label></div></div>
-        <div class="field"><div class="field-box"><input id="dlgAddrName" required value="${ui.esc(a.name)}" placeholder=" "><label for="dlgAddrName">${t('acc.addr.name')}</label></div></div>
-        <div class="field"><div class="field-box"><input id="dlgAddrPhone" required value="${ui.esc(a.phone)}" placeholder=" "><label for="dlgAddrPhone">${t('acc.addr.phone')}</label></div></div>
-        <div class="field span-2"><div class="field-box"><input id="dlgAddrStreet" required value="${ui.esc(a.address)}" placeholder=" "><label for="dlgAddrStreet">${t('acc.addr.street')}</label></div></div>
-        <div class="field"><div class="field-box"><input id="dlgAddrCity" required value="${ui.esc(a.city)}" placeholder=" "><label for="dlgAddrCity">${t('acc.addr.city')}</label></div></div>
-        <div class="field"><div class="field-box"><input id="dlgAddrPostal" required value="${ui.esc(a.postal)}" placeholder=" "><label for="dlgAddrPostal">${t('acc.addr.postal')}</label></div></div>
+        <div class="field span-2"><div class="field-box"><input id="dlgAddrLabel" type="text" required maxlength="40" value="${ui.esc(a.label)}" placeholder=" "><label for="dlgAddrLabel">${t('acc.addr.label')}</label></div></div>
+        <div class="field"><div class="field-box"><input id="dlgAddrName" type="text" required maxlength="100" autocomplete="name" value="${ui.esc(a.name)}" placeholder=" "><label for="dlgAddrName">${t('acc.addr.name')}</label></div></div>
+        <div class="field"><div class="field-box"><input id="dlgAddrPhone" type="tel" inputmode="tel" required maxlength="30" pattern="[0-9+\\-\\s()]{4,30}" data-input-kind="phone" autocomplete="tel" value="${ui.esc(a.phone)}" placeholder=" "><label for="dlgAddrPhone">${t('acc.addr.phone')}</label></div></div>
+        <div class="field span-2"><div class="field-box"><input id="dlgAddrStreet" type="text" required maxlength="300" autocomplete="street-address" value="${ui.esc(a.address)}" placeholder=" "><label for="dlgAddrStreet">${t('acc.addr.street')}</label></div></div>
+        <div class="field"><div class="field-box"><input id="dlgAddrCity" type="text" required maxlength="100" value="${ui.esc(a.city)}" placeholder=" "><label for="dlgAddrCity">${t('acc.addr.city')}</label></div></div>
+        <div class="field"><div class="field-box"><input id="dlgAddrPostal" type="text" inputmode="numeric" required maxlength="10" pattern="[0-9]{4,10}" data-input-kind="digits" autocomplete="postal-code" value="${ui.esc(a.postal)}" placeholder=" "><label for="dlgAddrPostal">${t('acc.addr.postal')}</label></div></div>
         <label class="check-row span-2"><input type="checkbox" class="checkbox" id="dlgAddrDef" ${a.isDefault ? 'checked' : ''}><span>${t('acc.addr.defaultBadge')}</span></label>
       </form>`,
       actions: [
@@ -865,8 +960,8 @@
           </select>
           <label for="dlgRevRating">${t('acc.rev.rating')}</label>
         </div></div>
-        <div class="field"><div class="field-box"><input id="dlgRevTitle" required value="${ui.esc(pick(r.title))}" placeholder=" "><label for="dlgRevTitle">${t('acc.rev.titleId')}</label></div></div>
-        <div class="field"><div class="field-box"><textarea id="dlgRevText" required placeholder=" ">${ui.esc(pick(r.text))}</textarea><label for="dlgRevText">${t('acc.rev.textId')}</label></div></div>
+        <div class="field"><div class="field-box"><input id="dlgRevTitle" type="text" required maxlength="160" value="${ui.esc(pick(r.title))}" placeholder=" "><label for="dlgRevTitle">${t('acc.rev.titleId')}</label></div></div>
+        <div class="field"><div class="field-box"><textarea id="dlgRevText" required maxlength="1000" placeholder=" ">${ui.esc(pick(r.text))}</textarea><label for="dlgRevText">${t('acc.rev.textId')}</label></div></div>
       </form>`,
       actions: [
         { label: t('action.cancel'), value: false },
@@ -900,7 +995,7 @@
       size: 'sm',
       body: `<form id="delAccForm" class="stack" style="gap:14px;--field-bg:var(--md-sys-color-surface-container-high)">
         <p>${ui.esc(t('acc.sec.deleteConfirmHint', { word }))}</p>
-        <div class="field"><div class="field-box"><input id="delAccPass" type="password" required placeholder=" "><label for="delAccPass">${t('acc.sec.curPass')}</label></div></div>
+        <div class="field has-trail"><div class="field-box"><input id="delAccPass" type="password" required maxlength="128" autocomplete="current-password" placeholder=" "><label for="delAccPass">${t('acc.sec.curPass')}</label><button type="button" class="icon-btn sm trail" data-toggle-pass aria-label="${ui.esc(t('auth.showPass'))}" aria-pressed="false"><span class="material-symbols-rounded">visibility</span></button></div></div>
         <div class="field"><div class="field-box"><input id="delAccWord" required placeholder=" "><label for="delAccWord">${ui.esc(t('acc.sec.deleteTypeLabel', { word }))}</label></div></div>
       </form>`,
       actions: [
@@ -1007,35 +1102,55 @@
         return;
       }
       if ((el = q('[data-av-color]'))) {
-        const color = el.dataset.avColor;
-        state.data.user = await db.auth.update({ preferences: { avatarColor: color } });
-        renderHero();
-        renderPanel();
+        const draft = getAvatarDraft();
+        draft.color = el.dataset.avColor || '';
+        updateAvatarCardInPlace();
         return;
       }
       if ((el = q('[data-av-icon]'))) {
-        const icon = el.dataset.avIcon;
-        state.data.user = await db.auth.update({ preferences: { avatarIcon: icon } });
-        renderHero();
-        renderPanel();
+        const draft = getAvatarDraft();
+        draft.icon = el.dataset.avIcon || 'initial';
+        updateAvatarCardInPlace();
+        return;
+      }
+      if ((el = q('#saveAvatarBtn'))) {
+        const draft = getAvatarDraft();
+        el.disabled = true;
+        try {
+          state.data.user = await db.auth.update({
+            preferences: { avatarColor: draft.color, avatarIcon: draft.icon },
+          });
+          state.avatarDraft = getSavedAvatar(state.data.user);
+          renderHero();
+          updateAvatarCardInPlace();
+          ui.snackbar(t('acc.set.avatarSaved'), { icon: 'check_circle' });
+        } catch (err) {
+          el.disabled = false;
+          ui.snackbar(err.message || t('common.error'), { icon: 'error' });
+        }
         return;
       }
       if ((el = q('[data-set-seed]'))) {
         const seed = el.dataset.setSeed.toUpperCase();
         ui.setTheme({ seed }, e, { skipSync: true });
+        document.querySelectorAll('[data-set-seed]').forEach((b) => b.classList.toggle('selected', b.dataset.setSeed === seed));
+        const customEl = document.getElementById('setCustomSeed');
+        const codeEl = document.getElementById('setSeedCode');
+        if (customEl) customEl.value = seed;
+        if (codeEl) codeEl.textContent = seed;
         state.data.user = await db.auth.update({ preferences: { seed } });
-        renderPanel();
         return;
       }
       if ((el = q('[data-set-mode]'))) {
         const mode = el.dataset.setMode;
         ui.setTheme({ mode }, e, { skipSync: true });
+        document.querySelectorAll('[data-set-mode]').forEach((b) => b.classList.toggle('selected', b.dataset.setMode === mode));
         state.data.user = await db.auth.update({ preferences: { mode } });
-        renderPanel();
         return;
       }
       if ((el = q('[data-set-acc-lang]'))) {
         const nextLang = el.dataset.setAccLang;
+        captureProfileDraft();
         i18n.setLang(nextLang, { silentSync: true });
         state.data.user = await db.auth.update({ preferences: { lang: nextLang } });
         return;
@@ -1067,6 +1182,18 @@
         const nextInput = document.getElementById('accOrdSearch');
         if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(pos, pos); }
       }
+      if (e.target.id === 'setName' || e.target.id === 'setPhone' || e.target.id === 'setBio') {
+        captureProfileDraft();
+        if (e.target.id === 'setBio') {
+          const cnt = document.getElementById('setBioCount');
+          if (cnt) cnt.textContent = `${e.target.value.length}/240`;
+        }
+      }
+      if (e.target.id === 'avCustomColor') {
+        const draft = getAvatarDraft();
+        draft.color = e.target.value.toUpperCase();
+        updateAvatarCardInPlace();
+      }
       if (e.target.id === 'setCustomSeed') {
         const hex = e.target.value.toUpperCase();
         M3ColorEngine.apply(hex, M3ColorEngine.resolveMode((B.store.get('prefs', {}) || {}).mode));
@@ -1079,8 +1206,10 @@
       if (e.target.id === 'setCustomSeed') {
         const hex = e.target.value.toUpperCase();
         ui.setTheme({ seed: hex }, null, { silent: true, skipSync: true });
+        document.querySelectorAll('[data-set-seed]').forEach((b) => b.classList.toggle('selected', b.dataset.setSeed === hex));
+        const codeEl = document.getElementById('setSeedCode');
+        if (codeEl) codeEl.textContent = hex;
         state.data.user = await db.auth.update({ preferences: { seed: hex } });
-        renderPanel();
       }
       if (e.target.matches('[data-notif]')) {
         const key = e.target.dataset.notif;
@@ -1092,13 +1221,19 @@
     panel.addEventListener('submit', async (e) => {
       if (e.target.id === 'profileForm') {
         e.preventDefault();
+        if (!e.target.reportValidity()) return;
         const name = document.getElementById('setName').value.trim();
         const phone = document.getElementById('setPhone').value.trim();
         const bio = document.getElementById('setBio').value.trim();
         state.data.user = await db.auth.update({ name, phone, preferences: { bio } });
+        state.profileDraft = null;
         ui.snackbar(t('acc.set.profileSaved'), { icon: 'check_circle' });
         renderHero();
-        renderPanel();
+        const avNameEl = document.getElementById('avatarPreviewName');
+        if (avNameEl) avNameEl.textContent = state.data.user.name;
+        const initIcon = document.querySelector('[data-av-icon="initial"] strong');
+        if (initIcon) initIcon.textContent = (state.data.user.name || '?').charAt(0);
+        updateAvatarCardInPlace();
       }
       if (e.target.id === 'passwordForm') {
         e.preventDefault();

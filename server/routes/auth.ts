@@ -62,7 +62,7 @@ const preferencesSchema = z.object({
   seed: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   mode: z.enum(['light', 'dark', 'system']).optional(),
   lang: z.enum(['id', 'en']).optional(),
-  avatarColor: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  avatarColor: z.union([z.literal(''), z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/)]).optional(),
   avatarIcon: z.string().trim().max(40).optional(),
   bio: z.string().trim().max(240).optional(),
   notifications: z
