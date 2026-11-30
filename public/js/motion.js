@@ -1366,8 +1366,8 @@ window.Bloom = window.Bloom || {};
     function triggerCurtainTransition() {
       if (exiting) return;
       exiting = true;
-      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 440));
-      const revealAt = Math.min(180, Math.round(liftMs * 0.34));
+      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 680));
+      const revealAt = Math.min(260, Math.round(liftMs * 0.36));
 
       requestAnimationFrame(() => {
         document.documentElement.classList.remove('bloom-preloader-active');
@@ -1746,8 +1746,8 @@ window.Bloom = window.Bloom || {};
       layer.classList.remove('is-covering', 'is-covered');
       layer.classList.add('is-lifting');
 
-      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 440));
-      const revealAt = Math.min(160, Math.round(liftMs * 0.34));
+      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 680));
+      const revealAt = Math.min(260, Math.round(liftMs * 0.36));
 
       ptRevealTimer = setTimeout(() => {
         flushDeferredReveals();
@@ -1836,7 +1836,7 @@ window.Bloom = window.Bloom || {};
       window.location.href = dest.href;
     };
 
-    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 380));
+    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 580));
     ptCoverListener = (ev) => {
       if (ev.target !== ptPanel || ev.animationName !== 'page-panel-cover') return;
       commit();
