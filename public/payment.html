@@ -14,6 +14,13 @@
   <script src="js/color-engine.js"></script>
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base.css" />
+  <style>
+    .pay-layout { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+    .pay-qr-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; border-radius: 24px; background: var(--md-sys-color-surface-container-lowest); border: 1px solid var(--md-sys-color-outline-variant); text-align: center; }
+    .pay-qr-frame { padding: 14px; border-radius: 18px; background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06); display: inline-flex; align-items: center; justify-content: center; }
+    .pay-qr-frame canvas { display: block; width: 200px; height: 200px; image-rendering: pixelated; }
+    @media (max-width: 720px) { .pay-layout { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body data-page="cart" data-title-key="pay.title">
   <main class="page-enter">
@@ -31,18 +38,160 @@
       const { db, ui, t, i18n, fmt } = B;
       i18n.add({
         id: {
-          'pay.title': 'Pembayaran', 'pay.method': 'Metode Pembayaran', 'pay.awaiting': 'Menunggu Pembayaran', 'pay.done': 'Pembayaran Berhasil!',
-          'pay.confirmBtn': 'Konfirmasi Pembayaran', 'pay.trackBtn': 'Lacak Pesanan',
-          'pay.countdown': 'Selesaikan sebelum', 'pay.va': 'Nomor Referensi / VA',
+          'pay.title': 'Pembayaran', 'pay.method': 'Metode Pembayaran', 'pay.awaiting': 'Menunggu Pembayaran', 'pay.done': 'Pembayaran Berhasil!', 'pay.cancelled': 'Pesanan Dibatalkan',
+          'pay.confirmBtn': 'Konfirmasi Pembayaran', 'pay.downloadQr': 'Download QR', 'pay.trackBtn': 'Lacak Pesanan',
+          'pay.backOrders': 'Lihat Pesanan Saya', 'pay.countdown': 'Selesaikan sebelum', 'pay.va': 'Nomor Referensi / VA',
+          'pay.qrTitle': 'QR Pembayaran (Dummy)', 'pay.qrHint': 'Unduh QR ini sebagai bukti pembayaran dummy, lalu klik Konfirmasi Pembayaran untuk mengaktifkan pelacakan.',
+          'pay.qrDownloaded': 'QR pembayaran berhasil didownload', 'pay.paidHint': 'Pembayaran Anda telah terkonfirmasi. Pesanan kini siap dilacak secara real-time.',
         },
         en: {
-          'pay.title': 'Payment', 'pay.method': 'Payment Method', 'pay.awaiting': 'Awaiting Payment', 'pay.done': 'Payment Successful!',
-          'pay.confirmBtn': 'Confirm Payment', 'pay.trackBtn': 'Track Order',
-          'pay.countdown': 'Complete before', 'pay.va': 'Reference / VA Number',
+          'pay.title': 'Payment', 'pay.method': 'Payment Method', 'pay.awaiting': 'Awaiting Payment', 'pay.done': 'Payment Successful!', 'pay.cancelled': 'Order Cancelled',
+          'pay.confirmBtn': 'Confirm Payment', 'pay.downloadQr': 'Download QR', 'pay.trackBtn': 'Track Order',
+          'pay.backOrders': 'View My Orders', 'pay.countdown': 'Complete before', 'pay.va': 'Reference / VA Number',
+          'pay.qrTitle': 'Dummy Payment QR', 'pay.qrHint': 'Download this dummy QR code as payment proof, then click Confirm Payment to unlock live order tracking.',
+          'pay.qrDownloaded': 'Payment QR downloaded', 'pay.paidHint': 'Your payment is confirmed. Live order tracking is now unlocked.',
         },
       });
 
       let currentOrder = null;
+
+      function buildDummyQrMatrix(payload) {
+        const size = 29;
+        const grid = Array.from({ length: size }, () => Array(size).fill(0));
+        const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+        function paintFinder(r0, c0) {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r;
+              const cc = c0 + c;
+              if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+              reserved[rr][cc] = true;
+              const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              if (!inOuter) { grid[rr][cc] = 0; continue; }
+              const border = r === 0 || r === 6 || c === 0 || c === 6;
+              const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              grid[rr][cc] = (border || inner) ? 1 : 0;
+            }
+          }
+        }
+
+        function paintAlignment(cr, cc) {
+          for (let r = -2; r <= 2; r++) {
+            for (let c = -2; c <= 2; c++) {
+              const rr = cr + r;
+              const cc2 = cc + c;
+              reserved[rr][cc2] = true;
+              const border = Math.abs(r) === 2 || Math.abs(c) === 2;
+              grid[rr][cc2] = (border || (r === 0 && c === 0)) ? 1 : 0;
+            }
+          }
+        }
+
+        paintFinder(0, 0);
+        paintFinder(0, size - 7);
+        paintFinder(size - 7, 0);
+        paintAlignment(20, 20);
+
+        for (let i = 8; i < size - 8; i++) {
+          if (!reserved[6][i]) { reserved[6][i] = true; grid[6][i] = i % 2 === 0 ? 1 : 0; }
+          if (!reserved[i][6]) { reserved[i][6] = true; grid[i][6] = i % 2 === 0 ? 1 : 0; }
+        }
+        reserved[size - 8][8] = true;
+        grid[size - 8][8] = 1;
+
+        let hash = 2166136261;
+        for (let i = 0; i < payload.length; i++) {
+          hash ^= payload.charCodeAt(i);
+          hash = Math.imul(hash, 16777619) >>> 0;
+        }
+        let seed = hash || 0x9e3779b9;
+        const nextBit = () => {
+          seed ^= seed << 13;
+          seed ^= seed >>> 17;
+          seed ^= seed << 5;
+          seed >>>= 0;
+          return (seed & 1) === 1 ? 1 : 0;
+        };
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (!reserved[r][c]) grid[r][c] = nextBit();
+          }
+        }
+        return grid;
+      }
+
+      function paintMatrixOnCanvas(canvas, payload, dark = '#1b1b18') {
+        if (!canvas) return;
+        const matrix = buildDummyQrMatrix(payload);
+        const modules = matrix.length;
+        const margin = 2;
+        const total = modules + margin * 2;
+        const scale = 8;
+        canvas.width = total * scale;
+        canvas.height = total * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = dark;
+        for (let r = 0; r < modules; r++) {
+          for (let c = 0; c < modules; c++) {
+            if (matrix[r][c]) {
+              ctx.fillRect((c + margin) * scale, (r + margin) * scale, scale, scale);
+            }
+          }
+        }
+      }
+
+      function buildQrPayload(order) {
+        return `BLOOM-QRIS|ID:${order.id}|REF:${order.payment?.ref || order.id}|CH:${order.payment?.channel || order.payment?.method || 'qris'}|IDR:${order.total}`;
+      }
+
+      function downloadDummyQr(order) {
+        const exp = document.createElement('canvas');
+        exp.width = 760;
+        exp.height = 940;
+        const ctx = exp.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, exp.width, exp.height);
+
+        ctx.fillStyle = '#f8f5f1';
+        ctx.fillRect(0, 0, exp.width, 132);
+        ctx.fillStyle = '#2b2b27';
+        ctx.font = '700 34px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BLOOM STUDIO · QRIS PAYMENT', exp.width / 2, 62);
+        ctx.fillStyle = '#625f58';
+        ctx.font = '500 22px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText('Dummy Payment Instruction QR', exp.width / 2, 100);
+
+        const qrCanvas = document.createElement('canvas');
+        paintMatrixOnCanvas(qrCanvas, buildQrPayload(order), '#1a1917');
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(qrCanvas, 140, 168, 480, 480);
+
+        ctx.fillStyle = '#1b1b18';
+        ctx.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(fmt.price(order.total), exp.width / 2, 706);
+
+        ctx.fillStyle = '#55524b';
+        ctx.font = '600 22px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`Order ID: ${order.id}`, exp.width / 2, 756);
+        ctx.font = '500 20px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText(`Ref: ${order.payment?.ref || order.id} · ${order.payment?.channel || t('pay.' + order.payment.method)}`, exp.width / 2, 796);
+        ctx.fillStyle = '#7b776e';
+        ctx.font = '400 18px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillText('Konfirmasi pembayaran di website BLOOM untuk mengaktifkan lacak pesanan.', exp.width / 2, 868);
+
+        const link = document.createElement('a');
+        link.download = `BLOOM-QR-${order.id}.png`;
+        link.href = exp.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        ui.snackbar(t('pay.qrDownloaded'), { icon: 'download_done' });
+      }
 
       function render() {
         const order = currentOrder;
@@ -51,32 +200,66 @@
           root.innerHTML = ui.empty({ icon: 'receipt_long', title: t('common.notFound'), cta: { href: 'index.html', label: t('nav.home') } });
           return;
         }
-        const paid = order.status !== 'awaiting_payment';
+        const awaiting = order.status === 'awaiting_payment';
+        const cancelled = order.status === 'cancelled';
+        const paid = !awaiting && !cancelled;
+        const methodText = `${t('pay.' + order.payment.method)}${order.payment?.channel ? ' · ' + ui.esc(order.payment.channel) : ''}`;
+        const heading = awaiting ? t('pay.awaiting') : cancelled ? t('pay.cancelled') : t('pay.done');
+
         root.innerHTML = `
-          <div class="card card-elevated stack" style="gap:18px;padding:clamp(24px,4vw,40px)">
+          <div class="card card-elevated stack" style="gap:20px;padding:clamp(24px,4vw,40px)">
             <div class="row row-between row-wrap">
               <div>
                 <div class="label-medium muted">Order ID: ${ui.esc(order.id)}</div>
-                <h1 class="headline-large">${paid ? t('pay.done') : t('pay.awaiting')}</h1>
+                <h1 class="headline-large">${heading}</h1>
               </div>
               ${ui.statusPill(order.status)}
             </div>
 
-            <div class="card card-filled soft stack" style="gap:8px;padding:18px">
-              <div class="row row-between"><span class="muted">${t('pay.method')}</span><strong>${t('pay.' + order.payment.method)}</strong></div>
-              <div class="row row-between"><span class="muted">${t('pay.va')}</span><code>${ui.esc(order.payment.ref || order.id)}</code></div>
-              <div class="row row-between title-large"><span>${t('common.total')}</span><span style="color:var(--md-sys-color-primary)">${fmt.price(order.total)}</span></div>
-              ${!paid && order.payment.expiresAt ? `<div class="body-small muted">${t('pay.countdown')}: ${fmt.dateTime(order.payment.expiresAt)}</div>` : ''}
-            </div>
-
-            <div class="row row-wrap" style="gap:12px">
-              ${!paid ? `<button type="button" class="btn btn-filled btn-lg" id="confirmPayBtn" data-ripple><span class="material-symbols-rounded">check_circle</span><span>${t('pay.confirmBtn')}</span></button>` : ''}
-              <a href="tracking.html?order=${encodeURIComponent(order.id)}" class="btn ${paid ? 'btn-filled' : 'btn-tonal'} btn-lg" data-ripple>
-                <span class="material-symbols-rounded">package_2</span>
-                <span>${t('pay.trackBtn')}</span>
-              </a>
-            </div>
+            ${awaiting ? `
+              <div class="pay-layout">
+                <div class="pay-qr-card">
+                  <span class="pill secondary"><span class="material-symbols-rounded">qr_code_2</span><span>${t('pay.qrTitle')}</span></span>
+                  <div class="pay-qr-frame">
+                    <canvas id="payQrCanvas" aria-label="Dummy QR Code ${ui.esc(order.id)}"></canvas>
+                  </div>
+                  <p class="body-small muted" style="margin:0">${t('pay.qrHint')}</p>
+                </div>
+                <div class="card card-filled soft stack" style="gap:10px;padding:20px;justify-content:center">
+                  <div class="row row-between" style="gap:12px"><span class="muted">${t('pay.method')}</span><strong>${methodText}</strong></div>
+                  <div class="row row-between" style="gap:12px"><span class="muted">${t('pay.va')}</span><code>${ui.esc(order.payment.ref || order.id)}</code></div>
+                  <hr class="divider" style="margin:4px 0">
+                  <div class="row row-between title-large"><span>${t('common.total')}</span><span style="color:var(--md-sys-color-primary)">${fmt.price(order.total)}</span></div>
+                  ${order.payment.expiresAt ? `<div class="body-small muted">${t('pay.countdown')}: ${fmt.dateTime(order.payment.expiresAt)}</div>` : ''}
+                </div>
+              </div>
+              <div class="row row-wrap" style="gap:12px">
+                <button type="button" class="btn btn-tonal btn-lg" id="downloadQrBtn" data-ripple>
+                  <span class="material-symbols-rounded">download</span>
+                  <span>${t('pay.downloadQr')}</span>
+                </button>
+                <button type="button" class="btn btn-filled btn-lg" id="confirmPayBtn" data-ripple>
+                  <span class="material-symbols-rounded">check_circle</span>
+                  <span>${t('pay.confirmBtn')}</span>
+                </button>
+              </div>
+            ` : `
+              <div class="card card-filled soft stack" style="gap:10px;padding:18px">
+                <div class="row row-between" style="gap:12px"><span class="muted">${t('pay.method')}</span><strong>${methodText}</strong></div>
+                <div class="row row-between" style="gap:12px"><span class="muted">${t('pay.va')}</span><code>${ui.esc(order.payment.ref || order.id)}</code></div>
+                <div class="row row-between title-large"><span>${t('common.total')}</span><span style="color:var(--md-sys-color-primary)">${fmt.price(order.total)}</span></div>
+                ${paid ? `<p class="body-small muted" style="margin:4px 0 0">${t('pay.paidHint')}</p>` : ''}
+              </div>
+              <div class="row row-wrap" style="gap:12px">
+                ${paid ? `<a href="tracking.html?order=${encodeURIComponent(order.id)}" class="btn btn-filled btn-lg" data-ripple><span class="material-symbols-rounded">package_2</span><span>${t('pay.trackBtn')}</span></a>` : `<a href="orders.html" class="btn btn-tonal btn-lg" data-ripple><span class="material-symbols-rounded">receipt_long</span><span>${t('pay.backOrders')}</span></a>`}
+              </div>
+            `}
           </div>`;
+
+        if (awaiting) {
+          paintMatrixOnCanvas(document.getElementById('payQrCanvas'), buildQrPayload(order));
+          document.getElementById('downloadQrBtn')?.addEventListener('click', () => downloadDummyQr(order));
+        }
 
         document.getElementById('confirmPayBtn')?.addEventListener('click', async (e) => {
           const btn = e.currentTarget;

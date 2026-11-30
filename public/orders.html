@@ -105,8 +105,9 @@
             <div class="row row-between row-wrap" style="gap:12px">
               <div class="body-medium"><span class="muted">${t('common.total')} (${t('pay.' + (o.payment?.method || 'bank'))}):</span> <strong style="color:var(--md-sys-color-primary)">${fmt.price(o.total)}</strong></div>
               <div class="row row-wrap" style="gap:8px">
-                ${o.status === 'awaiting_payment' ? `<a href="payment.html?order=${encodeURIComponent(o.id)}" class="btn btn-filled btn-sm" data-ripple>${t('ord.payNow')}</a>` : ''}
-                <a href="tracking.html?order=${encodeURIComponent(o.id)}" class="btn btn-tonal btn-sm" data-ripple>${t('nav.track')}</a>
+                ${o.status === 'awaiting_payment'
+                  ? `<a href="payment.html?order=${encodeURIComponent(o.id)}" class="btn btn-filled btn-sm" data-ripple>${t('ord.payNow')}</a>`
+                  : `<a href="tracking.html?order=${encodeURIComponent(o.id)}" class="btn btn-tonal btn-sm" data-ripple>${t('nav.track')}</a>`}
               </div>
             </div>
           </article>`;

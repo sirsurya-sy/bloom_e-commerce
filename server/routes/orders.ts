@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, eq, gte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, ne, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import {
@@ -531,9 +531,10 @@ export function createTrackingRoutes() {
 
     if (user) {
       const mine = await fetchOrdersForUser(db, user.id);
-      if (mine.length > 0) {
+      const trackable = mine.filter((o) => o.status !== 'awaiting_payment');
+      if (trackable.length > 0) {
         return c.json({
-          samples: mine.slice(0, 3).map((o) => ({ id: o.id, status: o.status })),
+          samples: trackable.slice(0, 3).map((o) => ({ id: o.id, status: o.status })),
         });
       }
     }
@@ -541,7 +542,7 @@ export function createTrackingRoutes() {
     const fallback = await db
       .select({ id: orders.id, status: orders.status })
       .from(orders)
-      .where(eq(orders.seeded, true))
+      .where(and(eq(orders.seeded, true), ne(orders.status, 'awaiting_payment')))
       .limit(1);
 
     return c.json({ samples: fallback });

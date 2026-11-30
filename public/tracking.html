@@ -41,7 +41,7 @@
         <h1 class="page-title track-title" data-mask-reveal data-i18n="nav.track">Lacak Pesanan</h1>
         <p class="body-large muted track-desc" data-i18n="trk.subtitle">Masukkan Order ID atau Nomor Resi untuk memantau estimasi tiba, pergerakan kurir, dan riwayat pengiriman secara real-time.</p>
         <form id="trackForm" class="row row-wrap track-form">
-          <div class="field grow"><div class="field-box"><input id="trackId" placeholder=" " required><label for="trackId" data-i18n="trk.placeholder">Order ID atau No. Resi (contoh: BLM...)</label></div></div>
+          <div class="field grow"><div class="field-box"><input id="trackId" type="text" maxlength="64" placeholder=" " required><label for="trackId" data-i18n="trk.placeholder">Order ID atau No. Resi (contoh: BLM...)</label></div></div>
           <button type="submit" class="btn btn-filled btn-lg" data-ripple><span class="material-symbols-rounded">search</span><span data-i18n="action.search">Cari</span></button>
         </form>
         <div id="trackRoot" class="track-root"></div>
@@ -85,6 +85,10 @@
           'trk.stageDone': 'Diterima',
           'trk.copyOk': 'Nomor resi disalin',
           'trk.autoLive': 'Update Otomatis Aktif',
+          'trk.lockedTitle': 'Pelacakan Menunggu Konfirmasi Pembayaran',
+          'trk.lockedDesc': 'Pesanan ini belum dikonfirmasi pembayarannya. Download QR dan lakukan konfirmasi pembayaran terlebih dahulu agar pelacakan kurir dan estimasi tiba dapat diaktifkan.',
+          'trk.expires': 'Selesaikan pembayaran sebelum',
+          'trk.viewOrders': 'Lihat Pesanan',
         },
         en: {
           'trk.subtitle': 'Enter your Order ID or Waybill number to track arrival estimates, courier progress, and live updates.',
@@ -113,11 +117,16 @@
           'trk.stageDone': 'Delivered',
           'trk.copyOk': 'Tracking number copied',
           'trk.autoLive': 'Live Auto-Updates On',
+          'trk.lockedTitle': 'Tracking Unlocks After Payment Confirmation',
+          'trk.lockedDesc': 'This order is still awaiting payment confirmation. Download the QR code and confirm payment first to unlock live courier tracking and arrival estimates.',
+          'trk.expires': 'Complete payment before',
+          'trk.viewOrders': 'View Orders',
         },
       });
 
       let currentId = '';
       let currentOrder = null;
+      let currentRedacted = false;
       let lastSig = '';
       let liveTimer = 0;
       let lastRemoteSyncAt = 0;
@@ -196,6 +205,7 @@
         const root = document.getElementById('trackRoot');
         if (!id) {
           currentOrder = null;
+          currentRedacted = false;
           lastSig = '';
           let samples = [];
           try { samples = await db.orders.fetchSamples(); } catch (_) {}
@@ -215,14 +225,39 @@
             const res = await db.orders.track(id);
             o = res.order;
             currentOrder = o;
+            currentRedacted = !!res.redacted;
           } catch (_) {
             o = null;
             currentOrder = null;
+            currentRedacted = false;
           }
         }
         if (!o) {
           lastSig = 'notfound:' + id;
           root.innerHTML = ui.empty({ icon: 'search_off', title: t('common.notFound'), text: t('trk.notFound', { id }) });
+          return;
+        }
+
+        if (o.status === 'awaiting_payment') {
+          const lockSig = `locked:${o.id}:${o.status}:${currentRedacted ? 1 : 0}:${i18n.lang()}`;
+          if (!force && lockSig === lastSig) return;
+          lastSig = lockSig;
+          root.innerHTML = `
+            <div class="card card-elevated stack track-card" style="gap:16px">
+              <div class="row row-between row-wrap" style="gap:12px">
+                <div class="stack" style="gap:4px">
+                  <span class="label-medium muted">Order ID: <strong>${ui.esc(o.id)}</strong></span>
+                  <h2 class="headline-small" style="margin:0">${t('trk.lockedTitle')}</h2>
+                </div>
+                ${ui.statusPill(o.status)}
+              </div>
+              <p class="body-medium muted" style="margin:0">${t('trk.lockedDesc')}</p>
+              ${o.payment?.expiresAt ? `<div class="body-small muted">${t('trk.expires')}: ${fmt.dateTime(o.payment.expiresAt)}</div>` : ''}
+              <div class="row row-wrap" style="gap:12px">
+                ${!currentRedacted ? `<a href="payment.html?order=${encodeURIComponent(o.id)}" class="btn btn-filled" data-ripple><span class="material-symbols-rounded">qr_code_2</span><span>${t('trk.payNow')}</span></a>` : ''}
+                <a href="orders.html" class="btn btn-tonal" data-ripple><span class="material-symbols-rounded">receipt_long</span><span>${t('trk.viewOrders')}</span></a>
+              </div>
+            </div>`;
           return;
         }
 
