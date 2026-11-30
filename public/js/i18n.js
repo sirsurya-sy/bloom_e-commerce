@@ -34,7 +34,13 @@ window.Bloom = window.Bloom || {};
     root = root || document;
     const vars = { y: new Date().getFullYear() };
     root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n, vars); });
-    root.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml, vars); });
+    root.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      if (el.dataset.i18nHtml === 'home.headline' && el.dataset.appliedLang === lang && el.querySelector('.italic-accent.is-handwritten')) {
+        return;
+      }
+      el.innerHTML = t(el.dataset.i18nHtml, vars);
+      el.dataset.appliedLang = lang;
+    });
     root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
     root.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
     root.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
@@ -86,7 +92,7 @@ window.Bloom = window.Bloom || {};
       'auth.tabLogin': 'Masuk', 'auth.tabRegister': 'Daftar Akun',
       'auth.email': 'Email', 'auth.password': 'Password', 'auth.name': 'Nama Lengkap', 'auth.phone': 'Nomor Telepon',
       'auth.badCreds': 'Email atau password salah', 'auth.emailExists': 'Email sudah terdaftar', 'auth.passMin': 'Password minimal 6 karakter',
-      'auth.openFull': 'Buka halaman penuh',
+      'auth.openFull': 'Buka halaman penuh', 'auth.showPass': 'Tampilkan password', 'auth.hidePass': 'Sembunyikan password', 'auth.rememberMe': 'Ingat saya',
       'badge.bestseller': 'Terlaris', 'badge.new': 'Baru', 'badge.sale': 'Promo', 'badge.soldout': 'Habis', 'badge.lowStock': 'Sisa {n}',
       'product.sold': '{n} terjual', 'product.reviews': '{n} ulasan', 'product.from': 'Mulai',
       'feeling.all': 'Semua', 'feeling.love': 'Cinta', 'feeling.gratitude': 'Terima Kasih', 'feeling.joy': 'Bahagia', 'feeling.care': 'Perhatian',
@@ -128,7 +134,7 @@ window.Bloom = window.Bloom || {};
       'auth.tabLogin': 'Sign In', 'auth.tabRegister': 'Create Account',
       'auth.email': 'Email', 'auth.password': 'Password', 'auth.name': 'Full Name', 'auth.phone': 'Phone Number',
       'auth.badCreds': 'Invalid email or password', 'auth.emailExists': 'Email is already registered', 'auth.passMin': 'Password must be at least 6 characters',
-      'auth.openFull': 'Open full page',
+      'auth.openFull': 'Open full page', 'auth.showPass': 'Show password', 'auth.hidePass': 'Hide password', 'auth.rememberMe': 'Remember me',
       'badge.bestseller': 'Bestseller', 'badge.new': 'New', 'badge.sale': 'Sale', 'badge.soldout': 'Sold out', 'badge.lowStock': '{n} left',
       'product.sold': '{n} sold', 'product.reviews': '{n} reviews', 'product.from': 'From',
       'feeling.all': 'All', 'feeling.love': 'Love', 'feeling.gratitude': 'Gratitude', 'feeling.joy': 'Joy', 'feeling.care': 'Care',

@@ -5,7 +5,7 @@
   const { db, ui, t, i18n, fmt } = B;
   const pick = i18n.pick;
 
-  const PRESET_ASSETS = Array.from({ length: 14 }, (_, i) => `assets/products/p${String(i + 1).padStart(2, '0')}.jpg`);
+  const PRESET_ASSETS = Array.from({ length: 14 }, (_, i) => `assets/products/p${String(i + 1).padStart(2, '0')}_converted.webp`);
   const ALL_BADGES = ['bestseller', 'new', 'sale'];
 
   const state = {
@@ -45,13 +45,16 @@
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
+          const canWebp = canvas.toDataURL('image/webp').startsWith('data:image/webp');
+          const mime = canWebp ? 'image/webp' : 'image/jpeg';
+          const ext = canWebp ? '.webp' : '.jpg';
           canvas.toBlob(
             (blob) => {
               if (!blob) return reject(new Error('blob_error'));
-              const outName = (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg';
-              resolve(new File([blob], outName, { type: 'image/jpeg' }));
+              const outName = (file.name || 'image').replace(/\.[^.]+$/, '') + ext;
+              resolve(new File([blob], outName, { type: mime }));
             },
-            'image/jpeg',
+            mime,
             quality
           );
         };
@@ -481,32 +484,33 @@
         <div class="adm-prod-dlg">
           <div class="stack" style="gap:12px">
             <div class="form-grid">
-              <div class="field"><div class="field-box"><input id="npNameId" placeholder=" " required value="${ui.esc(p.name?.id || '')}"><label for="npNameId">Nama Produk (ID) *</label></div></div>
-              <div class="field"><div class="field-box"><input id="npNameEn" placeholder=" " value="${ui.esc(p.name?.en || '')}"><label for="npNameEn">Product Name (EN)</label></div></div>
-              <div class="field"><div class="field-box"><input id="npSku" placeholder=" " value="${ui.esc(p.sku || '')}"><label for="npSku">Kode SKU</label></div></div>
-              <div class="field"><div class="field-box"><input id="npDim" placeholder=" " value="${ui.esc(p.dimensions || '')}"><label for="npDim">Dimensi / Ukuran Fisik</label></div></div>
+              <div class="field"><div class="field-box"><input id="npNameId" type="text" maxlength="200" placeholder=" " required value="${ui.esc(p.name?.id || '')}"><label for="npNameId">Nama Produk (ID) *</label></div></div>
+              <div class="field"><div class="field-box"><input id="npNameEn" type="text" maxlength="200" placeholder=" " value="${ui.esc(p.name?.en || '')}"><label for="npNameEn">Product Name (EN)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npSku" type="text" maxlength="64" placeholder=" " value="${ui.esc(p.sku || '')}"><label for="npSku">Kode SKU</label></div></div>
+              <div class="field"><div class="field-box"><input id="npDim" type="text" maxlength="100" placeholder=" " value="${ui.esc(p.dimensions || '')}"><label for="npDim">Dimensi / Ukuran Fisik</label></div></div>
               <div class="field"><div class="field-box has-select"><select id="npFeeling">${db.FEELINGS.map((f) => `<option value="${f}" ${p.feeling === f ? 'selected' : ''}>${t('feeling.' + f)}</option>`).join('')}</select><label for="npFeeling">Perasaan</label></div></div>
               <div class="field"><div class="field-box has-select"><select id="npType">${db.TYPES.map((tp) => `<option value="${tp}" ${p.type === tp ? 'selected' : ''}>${t('type.' + tp)}</option>`).join('')}</select><label for="npType">Jenis Rangkaian</label></div></div>
             </div>
 
-            <div class="field"><div class="field-box"><textarea id="npDescId" placeholder=" ">${ui.esc(p.desc?.id || '')}</textarea><label for="npDescId">Deskripsi Produk (ID) *</label></div></div>
-            <div class="field"><div class="field-box"><textarea id="npDescEn" placeholder=" ">${ui.esc(p.desc?.en || '')}</textarea><label for="npDescEn">Product Description (EN)</label></div></div>
+            <div class="field"><div class="field-box"><textarea id="npDescId" maxlength="2000" placeholder=" ">${ui.esc(p.desc?.id || '')}</textarea><label for="npDescId">Deskripsi Produk (ID) *</label></div></div>
+            <div class="field"><div class="field-box"><textarea id="npDescEn" maxlength="2000" placeholder=" ">${ui.esc(p.desc?.en || '')}</textarea><label for="npDescEn">Product Description (EN)</label></div></div>
 
             <div class="form-grid">
-              <div class="field"><div class="field-box"><input id="npFlowersId" placeholder=" " value="${ui.esc(p.flowers?.id || '')}"><label for="npFlowersId">Komposisi Bunga (ID)</label></div></div>
-              <div class="field"><div class="field-box"><input id="npFlowersEn" placeholder=" " value="${ui.esc(p.flowers?.en || '')}"><label for="npFlowersEn">Flower Composition (EN)</label></div></div>
-              <div class="field"><div class="field-box"><input id="npMeanId" placeholder=" " value="${ui.esc(p.meaning?.id || '')}"><label for="npMeanId">Makna Bunga (ID)</label></div></div>
-              <div class="field"><div class="field-box"><input id="npMeanEn" placeholder=" " value="${ui.esc(p.meaning?.en || '')}"><label for="npMeanEn">Flower Meaning (EN)</label></div></div>
-              <div class="field span-2"><div class="field-box"><input id="npCareId" placeholder=" " value="${ui.esc(p.careTips?.id || '')}"><label for="npCareId">Tips Perawatan (ID)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npFlowersId" type="text" maxlength="2000" placeholder=" " value="${ui.esc(p.flowers?.id || '')}"><label for="npFlowersId">Komposisi Bunga (ID)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npFlowersEn" type="text" maxlength="2000" placeholder=" " value="${ui.esc(p.flowers?.en || '')}"><label for="npFlowersEn">Flower Composition (EN)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npMeanId" type="text" maxlength="2000" placeholder=" " value="${ui.esc(p.meaning?.id || '')}"><label for="npMeanId">Makna Bunga (ID)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npMeanEn" type="text" maxlength="2000" placeholder=" " value="${ui.esc(p.meaning?.en || '')}"><label for="npMeanEn">Flower Meaning (EN)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npCareId" type="text" maxlength="2000" placeholder=" " value="${ui.esc(p.careTips?.id || '')}"><label for="npCareId">Tips Perawatan (ID)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npCareEn" type="text" maxlength="2000" placeholder=" " value="${ui.esc(p.careTips?.en || '')}"><label for="npCareEn">Care Tips (EN)</label></div></div>
             </div>
 
             <div class="form-grid">
-              <div class="field"><div class="field-box"><input id="npPrice" type="number" min="1000" placeholder=" " required value="${p.price}"><label for="npPrice">Harga Classic (Rp) *</label></div></div>
-              <div class="field"><div class="field-box"><input id="npCompareAt" type="number" min="0" placeholder=" " value="${p.compareAt || 0}"><label for="npCompareAt">Harga Coret / Promo (Rp)</label></div></div>
-              <div class="field"><div class="field-box"><input id="npPriceS" type="number" min="0" placeholder=" " value="${p.sizePrices?.s || ''}"><label for="npPriceS">Harga Petite (opsional)</label></div></div>
-              <div class="field"><div class="field-box"><input id="npPriceL" type="number" min="0" placeholder=" " value="${p.sizePrices?.l || ''}"><label for="npPriceL">Harga Grand (opsional)</label></div></div>
-              <div class="field"><div class="field-box"><input id="npStock" type="number" min="0" placeholder=" " required value="${p.stock}"><label for="npStock">Stok Tersedia *</label></div></div>
-              <div class="field"><div class="field-box"><input id="npSold" type="number" min="0" placeholder=" " value="${p.sold || 0}"><label for="npSold">Jumlah Terjual</label></div></div>
+              <div class="field"><div class="field-box"><input id="npPrice" type="number" min="1000" max="100000000" step="1" placeholder=" " required value="${p.price}"><label for="npPrice">Harga Classic (Rp) *</label></div></div>
+              <div class="field"><div class="field-box"><input id="npCompareAt" type="number" min="0" max="100000000" step="1" placeholder=" " value="${p.compareAt || 0}"><label for="npCompareAt">Harga Coret / Promo (Rp)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npPriceS" type="number" min="0" max="100000000" step="1" placeholder=" " value="${p.sizePrices?.s || ''}"><label for="npPriceS">Harga Petite (opsional)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npPriceL" type="number" min="0" max="100000000" step="1" placeholder=" " value="${p.sizePrices?.l || ''}"><label for="npPriceL">Harga Grand (opsional)</label></div></div>
+              <div class="field"><div class="field-box"><input id="npStock" type="number" min="0" max="100000" step="1" placeholder=" " required value="${p.stock}"><label for="npStock">Stok Tersedia *</label></div></div>
+              <div class="field"><div class="field-box"><input id="npSold" type="number" min="0" max="10000000" step="1" placeholder=" " value="${p.sold || 0}"><label for="npSold">Jumlah Terjual</label></div></div>
             </div>
 
             <div class="stack" style="gap:8px;padding:12px;border-radius:16px;background:var(--md-sys-color-surface-container)">
@@ -540,7 +544,7 @@
             </div>
 
             <div class="field" style="--field-bg:var(--md-sys-color-surface-container)">
-              <div class="field-box"><input id="npImgUrl" placeholder=" " value="${ui.esc(currentImage)}"><label for="npImgUrl">URL atau Path Gambar Utama</label></div>
+              <div class="field-box"><input id="npImgUrl" type="text" maxlength="500" placeholder=" " value="${ui.esc(currentImage)}"><label for="npImgUrl">URL atau Path Gambar Utama</label></div>
             </div>
 
             <div>
@@ -591,6 +595,7 @@
             const meanId = dlg.querySelector('#npMeanId').value.trim() || 'Rangkaian penuh makna untuk setiap momen istimewa.';
             const meanEn = dlg.querySelector('#npMeanEn').value.trim() || meanId;
             const careId = dlg.querySelector('#npCareId').value.trim() || p.careTips?.id || '';
+            const careEn = dlg.querySelector('#npCareEn').value.trim() || p.careTips?.en || careId;
 
             try {
               const payload = {
@@ -601,7 +606,7 @@
                 desc: { id: descId, en: descEn },
                 flowers: { id: flowersId, en: flowersEn },
                 meaning: { id: meanId, en: meanEn },
-                careTips: { id: careId, en: p.careTips?.en || careId },
+                careTips: { id: careId, en: careEn },
                 feeling: dlg.querySelector('#npFeeling').value,
                 type: dlg.querySelector('#npType').value,
                 price,
@@ -775,17 +780,18 @@
       icon: 'sell',
       size: 'sm',
       body: `<div class="stack" style="gap:12px">
-        <div class="field"><div class="field-box"><input id="ncCode" placeholder=" " ${existing ? 'readonly' : ''} required value="${ui.esc(c.code)}"><label for="ncCode">Kode Kupon (huruf kapital)</label></div></div>
+        <div class="field"><div class="field-box"><input id="ncCode" type="text" maxlength="32" pattern="[A-Za-z0-9_-]+" data-input-kind="upper" placeholder=" " ${existing ? 'readonly' : ''} required value="${ui.esc(c.code)}"><label for="ncCode">Kode Kupon (huruf kapital)</label></div></div>
         <div class="form-grid">
           <div class="field"><div class="field-box has-select"><select id="ncType">
             <option value="percent" ${c.type === 'percent' ? 'selected' : ''}>Persentase (%)</option>
             <option value="fixed" ${c.type === 'fixed' ? 'selected' : ''}>Nominal (Rp)</option>
             <option value="shipping" ${c.type === 'shipping' ? 'selected' : ''}>Gratis Ongkir</option>
           </select><label for="ncType">Tipe Diskon</label></div></div>
-          <div class="field"><div class="field-box"><input id="ncVal" type="number" min="0" placeholder=" " value="${c.value}"><label for="ncVal">Nilai Diskon</label></div></div>
+          <div class="field"><div class="field-box"><input id="ncVal" type="number" min="0" max="${c.type === 'percent' ? 100 : 100000000}" step="1" placeholder=" " value="${c.type === 'shipping' ? 0 : c.value}" ${c.type === 'shipping' ? 'disabled' : ''}><label for="ncVal">Nilai Diskon</label></div></div>
         </div>
-        <div class="field"><div class="field-box"><input id="ncMin" type="number" min="0" placeholder=" " value="${c.min || 0}"><label for="ncMin">Minimal Belanja (Rp)</label></div></div>
-        <div class="field"><div class="field-box"><input id="ncLabelId" placeholder=" " value="${ui.esc(c.label?.id || '')}"><label for="ncLabelId">Keterangan Promo (ID)</label></div></div>
+        <div class="field"><div class="field-box"><input id="ncMin" type="number" min="0" max="100000000" step="1" placeholder=" " value="${c.min || 0}"><label for="ncMin">Minimal Belanja (Rp)</label></div></div>
+        <div class="field"><div class="field-box"><input id="ncLabelId" type="text" maxlength="160" placeholder=" " value="${ui.esc(c.label?.id || '')}"><label for="ncLabelId">Keterangan Promo (ID)</label></div></div>
+        <div class="field"><div class="field-box"><input id="ncLabelEn" type="text" maxlength="160" placeholder=" " value="${ui.esc(c.label?.en || '')}"><label for="ncLabelEn">Promo Description (EN)</label></div></div>
         <label class="check-row"><input type="checkbox" class="switch" id="ncActive" ${c.active !== false ? 'checked' : ''}><span>Kupon Aktif</span></label>
       </div>`,
       actions: [
@@ -795,15 +801,19 @@
           variant: 'filled',
           onClick: async (dlg) => {
             const cCode = dlg.querySelector('#ncCode').value.trim().toUpperCase();
-            if (!cCode) { ui.snackbar('Kode kupon wajib diisi', { icon: 'error' }); return false; }
+            if (!cCode || !/^[A-Z0-9_-]+$/.test(cCode)) { ui.snackbar('Kode kupon wajib huruf/angka (tanpa spasi)', { icon: 'error' }); return false; }
+            const type = dlg.querySelector('#ncType').value;
+            const rawVal = Math.round(+dlg.querySelector('#ncVal').value || 0);
+            const value = type === 'shipping' ? 0 : type === 'percent' ? Math.min(100, Math.max(0, rawVal)) : Math.max(0, rawVal);
             const lbl = dlg.querySelector('#ncLabelId').value.trim() || cCode;
+            const lblEn = dlg.querySelector('#ncLabelEn').value.trim() || c.label?.en || lbl;
             try {
               await db.coupons.save({
                 code: cCode,
-                type: dlg.querySelector('#ncType').value,
-                value: Math.round(+dlg.querySelector('#ncVal').value || 0),
-                min: Math.round(+dlg.querySelector('#ncMin').value || 0),
-                label: { id: lbl, en: c.label?.en || lbl },
+                type,
+                value,
+                min: Math.max(0, Math.round(+dlg.querySelector('#ncMin').value || 0)),
+                label: { id: lbl, en: lblEn },
                 active: dlg.querySelector('#ncActive').checked,
               });
               ui.snackbar('Kupon disimpan', { icon: 'check_circle' });
@@ -817,6 +827,18 @@
           },
         },
       ],
+      onOpen: (dlg) => {
+        const typeEl = dlg.querySelector('#ncType');
+        const valEl = dlg.querySelector('#ncVal');
+        const syncType = () => {
+          const tp = typeEl.value;
+          valEl.disabled = tp === 'shipping';
+          valEl.max = tp === 'percent' ? '100' : '100000000';
+          if (tp === 'shipping') valEl.value = '0';
+          else if (tp === 'percent' && +valEl.value > 100) valEl.value = '100';
+        };
+        typeEl?.addEventListener('change', syncType);
+      },
     });
   }
 

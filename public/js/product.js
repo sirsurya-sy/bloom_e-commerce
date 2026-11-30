@@ -27,6 +27,7 @@
       'pd.revTitle': 'Judul Ulasan',
       'pd.revText': 'Ceritakan pengalamanmu…',
       'pd.revSaved': 'Terima kasih! Ulasanmu telah ditambahkan.',
+      'pd.noteLabel': 'Catatan khusus rangkaian / pita (opsional)',
     },
     en: {
       'pd.title': 'Product Detail',
@@ -49,6 +50,7 @@
       'pd.revTitle': 'Review Title',
       'pd.revText': 'Share your experience…',
       'pd.revSaved': 'Thank you! Your review has been added.',
+      'pd.noteLabel': 'Bouquet / ribbon note (optional)',
     },
   });
 
@@ -124,6 +126,10 @@
             </div>
           </div>
 
+          <div class="field" style="--field-bg:var(--md-sys-color-surface)">
+            <div class="field-box"><input id="pdItemNote" type="text" maxlength="300" placeholder=" "><label for="pdItemNote">${t('pd.noteLabel')}</label></div>
+          </div>
+
           <div class="row row-wrap" style="gap:12px;margin-top:6px">
             <div class="stepper">
               <button type="button" id="qtyMinus" ${qty <= 1 || out ? 'disabled' : ''} aria-label="Minus"><span class="material-symbols-rounded">remove</span></button>
@@ -180,11 +186,14 @@
     });
 
     async function addSelectedToCart(btnEl) {
-      const r = await db.cart.add(product.id, { size: selectedSize, qty });
+      const noteEl = document.getElementById('pdItemNote');
+      const note = noteEl?.value?.trim() || '';
+      const r = await db.cart.add(product.id, { size: selectedSize, qty, note });
       if (!r.ok) {
         if (r.error === 'auth') return ui.promptAuth({ reason: 'cart', onSuccess: () => addSelectedToCart(btnEl) });
         return ui.snackbar(t('cart.outOfStock'), { icon: 'error' });
       }
+      if (noteEl) noteEl.value = '';
       ui.flyToCart(btnEl).then(() => ui.updateBadges('cart'));
       ui.snackbar(t('cart.added', { name: pick(product.name) }), { icon: 'shopping_bag', action: t('cart.view'), onAction: () => ui.navigate('cart.html') });
     }
@@ -263,8 +272,8 @@
           <div class="row" id="dlgStars" style="justify-content:center;gap:6px">
             ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="icon-btn" data-star="${n}"><span class="material-symbols-rounded fill" style="color:#e8a33d">star</span></button>`).join('')}
           </div>
-          <div class="field"><div class="field-box"><input id="revTitleIn" placeholder=" " required><label for="revTitleIn">${t('pd.revTitle')}</label></div></div>
-          <div class="field"><div class="field-box"><textarea id="revTextIn" placeholder=" " required></textarea><label for="revTextIn">${t('pd.revText')}</label></div></div>
+          <div class="field"><div class="field-box"><input id="revTitleIn" type="text" maxlength="160" placeholder=" " required><label for="revTitleIn">${t('pd.revTitle')}</label></div></div>
+          <div class="field"><div class="field-box"><textarea id="revTextIn" maxlength="1000" placeholder=" " required></textarea><label for="revTextIn">${t('pd.revText')}</label></div></div>
         </div>`,
       actions: [
         { label: t('action.cancel'), value: false },

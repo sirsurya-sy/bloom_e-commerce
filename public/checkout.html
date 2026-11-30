@@ -45,23 +45,40 @@
               <h2 class="title-large" data-i18n="co.recipient">Data Penerima</h2>
               <div id="coSavedAddrs" class="chip-row" hidden></div>
               <div class="form-grid">
-                <div class="field"><div class="field-box"><input id="coName" required placeholder=" "><label for="coName" data-i18n="co.name">Nama Penerima</label></div></div>
-                <div class="field"><div class="field-box"><input id="coPhone" required placeholder=" "><label for="coPhone" data-i18n="co.phone">Nomor Telepon</label></div></div>
-                <div class="field span-2"><div class="field-box"><input id="coAddr" required placeholder=" "><label for="coAddr" data-i18n="co.addr">Alamat Lengkap</label></div></div>
-                <div class="field"><div class="field-box"><input id="coCity" required placeholder=" " value="Jakarta Selatan"><label for="coCity" data-i18n="co.city">Kota</label></div></div>
-                <div class="field"><div class="field-box"><input id="coPostal" required placeholder=" " value="12430"><label for="coPostal" data-i18n="co.postal">Kode Pos</label></div></div>
-                <div class="field span-2"><div class="field-box"><textarea id="coCardMsg" placeholder=" "></textarea><label for="coCardMsg" data-i18n="co.cardMsg">Pesan Kartu Ucapan (opsional)</label></div></div>
+                <div class="field"><div class="field-box"><input id="coName" type="text" required maxlength="100" autocomplete="name" placeholder=" "><label for="coName" data-i18n="co.name">Nama Penerima</label></div></div>
+                <div class="field"><div class="field-box"><input id="coPhone" type="tel" inputmode="tel" required maxlength="30" pattern="[0-9+\-\s()]{4,30}" data-input-kind="phone" autocomplete="tel" placeholder=" "><label for="coPhone" data-i18n="co.phone">Nomor Telepon</label></div></div>
+                <div class="field span-2"><div class="field-box"><input id="coAddr" type="text" required maxlength="300" autocomplete="street-address" placeholder=" "><label for="coAddr" data-i18n="co.addr">Alamat Lengkap</label></div></div>
+                <div class="field"><div class="field-box"><input id="coCity" type="text" required maxlength="100" placeholder=" " value="Jakarta Selatan"><label for="coCity" data-i18n="co.city">Kota</label></div></div>
+                <div class="field"><div class="field-box"><input id="coPostal" type="text" inputmode="numeric" required maxlength="10" pattern="[0-9]{4,10}" data-input-kind="digits" autocomplete="postal-code" placeholder=" " value="12430"><label for="coPostal" data-i18n="co.postal">Kode Pos</label></div></div>
+                <div class="field span-2"><div class="field-box"><input id="coRecipientNote" type="text" maxlength="300" placeholder=" "><label for="coRecipientNote" data-i18n="co.recNote">Patokan / Catatan Alamat (opsional)</label></div></div>
+                <div class="field"><div class="field-box"><input id="coSenderName" type="text" maxlength="100" placeholder=" "><label for="coSenderName" data-i18n="co.senderName">Nama Pengirim</label></div></div>
+                <div style="display:flex;align-items:center"><label class="check-row"><input type="checkbox" class="checkbox" id="coSenderAnon"><span data-i18n="co.senderAnon">Kirim sebagai anonim</span></label></div>
+                <div class="field span-2"><div class="field-box"><textarea id="coCardMsg" maxlength="500" placeholder=" "></textarea><label for="coCardMsg" data-i18n="co.cardMsg">Pesan Kartu Ucapan (opsional)</label></div></div>
               </div>
             </div>
 
-            <div class="card card-elevated stack" style="gap:12px">
+            <div class="card card-elevated stack" style="gap:12px;--field-bg:var(--md-sys-color-surface-container-low)">
               <h2 class="title-large" data-i18n="co.delivery">Metode Pengiriman</h2>
               <div class="stack" id="deliveryOpts"></div>
+              <div class="form-grid" style="margin-top:4px">
+                <div class="field"><div class="field-box"><input id="coDeliveryDate" type="date" required><label for="coDeliveryDate" data-i18n="co.delivDate">Tanggal Pengiriman</label></div></div>
+                <div class="field"><div class="field-box has-select"><select id="coDeliverySlot">
+                  <option value="09-12">09:00 – 12:00</option>
+                  <option value="13-16">13:00 – 16:00</option>
+                  <option value="17-20">17:00 – 20:00</option>
+                </select><label for="coDeliverySlot" data-i18n="co.delivSlot">Slot Waktu</label></div></div>
+              </div>
             </div>
 
-            <div class="card card-elevated stack" style="gap:12px">
+            <div class="card card-elevated stack" style="gap:12px;--field-bg:var(--md-sys-color-surface-container-low)">
               <h2 class="title-large" data-i18n="co.payment">Metode Pembayaran</h2>
               <div class="stack" id="paymentOpts"></div>
+              <div class="field" id="coPayChannelWrap" style="margin-top:4px">
+                <div class="field-box has-select">
+                  <select id="coPayChannel"></select>
+                  <label for="coPayChannel" data-i18n="co.payChannel">Saluran Pembayaran</label>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -69,7 +86,7 @@
             <h2 class="title-large" data-i18n="co.summary">Ringkasan Pesanan</h2>
             <div class="stack" id="coItems" style="gap:8px"></div>
             <div class="row" style="gap:8px">
-              <div class="field grow"><div class="field-box"><input id="coCoupon" placeholder=" "><label for="coCoupon" data-i18n="co.coupon">Kode Promo (BLOOM10)</label></div></div>
+              <div class="field grow"><div class="field-box"><input id="coCoupon" type="text" maxlength="64" data-input-kind="upper" placeholder=" "><label for="coCoupon" data-i18n="co.coupon">Kode Promo (BLOOM10)</label></div></div>
               <button type="button" class="btn btn-tonal" id="applyCouponBtn" data-ripple data-i18n="co.apply">Pakai</button>
             </div>
             <hr class="divider" style="margin:4px 0">
@@ -95,16 +112,20 @@
       i18n.add({
         id: {
           'co.title': 'Checkout', 'co.recipient': 'Data Penerima', 'co.name': 'Nama Penerima', 'co.phone': 'Nomor Telepon',
-          'co.addr': 'Alamat Lengkap', 'co.city': 'Kota', 'co.postal': 'Kode Pos', 'co.cardMsg': 'Pesan Kartu Ucapan (opsional)',
-          'co.delivery': 'Metode Pengiriman', 'co.payment': 'Metode Pembayaran', 'co.summary': 'Ringkasan Pesanan',
+          'co.addr': 'Alamat Lengkap', 'co.city': 'Kota', 'co.postal': 'Kode Pos', 'co.recNote': 'Patokan / Catatan Alamat (opsional)',
+          'co.senderName': 'Nama Pengirim', 'co.senderAnon': 'Kirim sebagai anonim', 'co.cardMsg': 'Pesan Kartu Ucapan (opsional)',
+          'co.delivery': 'Metode Pengiriman', 'co.delivDate': 'Tanggal Pengiriman', 'co.delivSlot': 'Slot Waktu',
+          'co.payment': 'Metode Pembayaran', 'co.payChannel': 'Saluran Pembayaran', 'co.summary': 'Ringkasan Pesanan',
           'co.coupon': 'Kode Promo (BLOOM10)', 'co.apply': 'Pakai', 'co.placeOrder': 'Buat Pesanan',
           'co.shipping': 'Ongkir', 'co.discount': 'Diskon',
           'co.couponOk': 'Promo diterapkan!', 'co.couponBad': 'Kode promo tidak valid',
         },
         en: {
           'co.title': 'Checkout', 'co.recipient': 'Recipient Details', 'co.name': 'Recipient Name', 'co.phone': 'Phone Number',
-          'co.addr': 'Full Address', 'co.city': 'City', 'co.postal': 'Postal Code', 'co.cardMsg': 'Greeting Card Message (optional)',
-          'co.delivery': 'Delivery Method', 'co.payment': 'Payment Method', 'co.summary': 'Order Summary',
+          'co.addr': 'Full Address', 'co.city': 'City', 'co.postal': 'Postal Code', 'co.recNote': 'Landmark / Delivery Note (optional)',
+          'co.senderName': 'Sender Name', 'co.senderAnon': 'Send anonymously', 'co.cardMsg': 'Greeting Card Message (optional)',
+          'co.delivery': 'Delivery Method', 'co.delivDate': 'Delivery Date', 'co.delivSlot': 'Time Slot',
+          'co.payment': 'Payment Method', 'co.payChannel': 'Payment Channel', 'co.summary': 'Order Summary',
           'co.coupon': 'Promo Code (BLOOM10)', 'co.apply': 'Apply', 'co.placeOrder': 'Place Order',
           'co.shipping': 'Delivery Fee', 'co.discount': 'Discount',
           'co.couponOk': 'Promo applied!', 'co.couponBad': 'Invalid promo code',
@@ -113,12 +134,24 @@
 
       let delivery = 'regular';
       let payment = 'bank';
+      let paymentChannel = 'BCA';
       let coupon = '';
       let couponObj = null;
       let idempotencyKey = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('chk_' + Date.now() + '_' + Math.random().toString(36).slice(2));
       const resetIdempotency = () => {
         idempotencyKey = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('chk_' + Date.now() + '_' + Math.random().toString(36).slice(2));
       };
+
+      function syncPayChannels() {
+        const meta = db.PAYMENT_METHODS.find((m) => m.id === payment) || db.PAYMENT_METHODS[0];
+        const sel = document.getElementById('coPayChannel');
+        const wrap = document.getElementById('coPayChannelWrap');
+        if (!sel || !meta) return;
+        const channels = meta.channels || [];
+        if (!channels.includes(paymentChannel)) paymentChannel = channels[0] || '';
+        sel.innerHTML = channels.map((ch) => `<option value="${ui.esc(ch)}" ${ch === paymentChannel ? 'selected' : ''}>${ui.esc(ch)}</option>`).join('');
+        if (wrap) wrap.hidden = channels.length <= 1;
+      }
 
       function renderOpts() {
         document.getElementById('deliveryOpts').innerHTML = db.DELIVERY.map((d) => `
@@ -141,6 +174,7 @@
               <div class="body-small muted">${m.channels.join(' · ')}</div>
             </div>
           </label>`).join('');
+        syncPayChannels();
       }
 
       function renderSummary() {
@@ -174,6 +208,26 @@
         };
         const defAddr = savedList.find((a) => a.isDefault) || savedList[0] || u.address;
         fillAddr(defAddr);
+        const senderInput = document.getElementById('coSenderName');
+        const senderAnon = document.getElementById('coSenderAnon');
+        if (senderInput) senderInput.value = u.name || '';
+        if (senderAnon && senderInput) {
+          senderAnon.addEventListener('change', () => {
+            senderInput.disabled = senderAnon.checked;
+          });
+        }
+        const nowInit = new Date();
+        const localToday = `${nowInit.getFullYear()}-${String(nowInit.getMonth() + 1).padStart(2, '0')}-${String(nowInit.getDate()).padStart(2, '0')}`;
+        const dateInput = document.getElementById('coDeliveryDate');
+        const slotSelect = document.getElementById('coDeliverySlot');
+        if (dateInput) {
+          dateInput.min = localToday;
+          dateInput.value = localToday;
+        }
+        if (slotSelect) {
+          const h = nowInit.getHours();
+          slotSelect.value = h < 12 ? '13-16' : h < 17 ? '17-20' : '09-12';
+        }
         const savedWrap = document.getElementById('coSavedAddrs');
         if (savedList.length > 0 && savedWrap) {
           savedWrap.hidden = false;
@@ -196,6 +250,7 @@
 
         document.getElementById('deliveryOpts').addEventListener('change', (e) => { delivery = e.target.value; resetIdempotency(); renderOpts(); renderSummary(); });
         document.getElementById('paymentOpts').addEventListener('change', (e) => { payment = e.target.value; resetIdempotency(); renderOpts(); });
+        document.getElementById('coPayChannel')?.addEventListener('change', (e) => { paymentChannel = e.target.value; resetIdempotency(); });
         document.getElementById('applyCouponBtn').addEventListener('click', async () => {
           const code = document.getElementById('coCoupon').value.trim().toUpperCase();
           if (!code) { coupon = ''; couponObj = null; renderSummary(); return; }
@@ -211,6 +266,7 @@
         const form = document.getElementById('coForm');
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
+          if (!form.reportValidity()) return;
           if (!db.auth.current()) {
             return ui.promptAuth({ reason: 'checkout' });
           }
@@ -225,18 +281,23 @@
               address: document.getElementById('coAddr').value.trim(),
               city: document.getElementById('coCity').value.trim(),
               postal: document.getElementById('coPostal').value.trim(),
+              note: document.getElementById('coRecipientNote').value.trim(),
+            };
+            const isAnon = !!document.getElementById('coSenderAnon')?.checked;
+            const sender = {
+              name: isAnon ? 'Anonim' : (document.getElementById('coSenderName').value.trim() || u.name),
+              anonymous: isAnon,
             };
             const items = lines.map((l) => ({ productId: l.productId, qty: l.qty, size: l.size, note: l.note || '' }));
-            const now = new Date();
-            const nowHour = now.getHours();
-            const autoSlot = nowHour < 12 ? '13-16' : nowHour < 17 ? '17-20' : '09-12';
-            const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const deliveryDate = document.getElementById('coDeliveryDate')?.value || localToday;
+            const deliverySlot = document.getElementById('coDeliverySlot')?.value || '09-12';
             const order = await db.orders.create({
               items,
               recipient,
+              sender,
               cardMessage: document.getElementById('coCardMsg').value.trim(),
-              delivery: { method: delivery, date: localToday, slot: autoSlot },
-              payment: { method: payment },
+              delivery: { method: delivery, date: deliveryDate, slot: deliverySlot },
+              payment: { method: payment, channel: paymentChannel },
               coupon: coupon || null,
             }, idempotencyKey);
             ui.navigate(`payment.html?order=${encodeURIComponent(order.id)}`);

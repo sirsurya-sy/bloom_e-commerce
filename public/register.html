@@ -21,10 +21,10 @@
       <div class="container" style="max-width:460px">
         <form id="regForm" class="card card-elevated stack" style="gap:16px;padding:32px;--field-bg:var(--md-sys-color-surface-container-low)">
           <h1 class="headline-medium" data-i18n="nav.register">Daftar Akun</h1>
-          <div class="field"><div class="field-box"><input id="regName" required placeholder=" "><label for="regName" data-i18n="auth.name">Nama Lengkap</label></div></div>
-          <div class="field"><div class="field-box"><input id="regEmail" type="email" required placeholder=" "><label for="regEmail" data-i18n="auth.email">Email</label></div></div>
-          <div class="field"><div class="field-box"><input id="regPhone" required placeholder=" "><label for="regPhone" data-i18n="auth.phone">Nomor Telepon</label></div></div>
-          <div class="field"><div class="field-box"><input id="regPass" type="password" required minlength="6" placeholder=" "><label for="regPass" data-i18n="auth.passMin">Password (min. 6 karakter)</label></div></div>
+          <div class="field"><div class="field-box"><input id="regName" type="text" required maxlength="100" autocomplete="name" placeholder=" "><label for="regName" data-i18n="auth.name">Nama Lengkap</label></div></div>
+          <div class="field"><div class="field-box"><input id="regEmail" type="email" required maxlength="160" autocomplete="email" placeholder=" "><label for="regEmail" data-i18n="auth.email">Email</label></div></div>
+          <div class="field"><div class="field-box"><input id="regPhone" type="tel" inputmode="tel" required maxlength="30" pattern="[0-9+\-\s()]{4,30}" data-input-kind="phone" autocomplete="tel" placeholder=" "><label for="regPhone" data-i18n="auth.phone">Nomor Telepon</label></div></div>
+          <div class="field has-trail"><div class="field-box"><input id="regPass" type="password" required minlength="6" maxlength="128" autocomplete="new-password" placeholder=" "><label for="regPass" data-i18n="auth.passMin">Password (min. 6 karakter)</label><button type="button" class="icon-btn sm trail" data-toggle-pass aria-label="Tampilkan password" aria-pressed="false"><span class="material-symbols-rounded">visibility</span></button></div></div>
           <button type="submit" class="btn btn-filled btn-lg btn-block" data-ripple data-i18n="nav.register">Daftar</button>
           <div class="row row-between body-small">
             <span class="muted" data-i18n="auth.hasAccount">Sudah punya akun?</span>

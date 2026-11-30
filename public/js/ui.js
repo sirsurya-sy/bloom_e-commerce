@@ -349,7 +349,7 @@ window.Bloom = window.Bloom || {};
           { opacity: 1, offset: 0.16 },
           { clipPath: `circle(${rad}px at ${x}px ${y}px)`, opacity: 1 },
         ], {
-          duration: 1220,
+          duration: 550,
           easing: 'cubic-bezier(0.44, 0.03, 0.2, 1)',
           pseudoElement: '::view-transition-new(root)',
           fill: 'both',
@@ -743,10 +743,10 @@ window.Bloom = window.Bloom || {};
           </div>
           <div id="authModalErr" class="body-small" style="color:var(--md-sys-color-error);min-height:18px" hidden></div>
           <form id="authModalForm" class="stack" style="gap:12px">
-            <div class="field" id="amNameWrap" ${mode === 'login' ? 'hidden' : ''}><div class="field-box"><input id="amName" placeholder=" "><label for="amName">${esc(t('auth.name'))}</label></div></div>
-            <div class="field"><div class="field-box"><input id="amEmail" type="email" required placeholder=" "><label for="amEmail">${esc(t('auth.email'))}</label></div></div>
-            <div class="field" id="amPhoneWrap" ${mode === 'login' ? 'hidden' : ''}><div class="field-box"><input id="amPhone" placeholder=" "><label for="amPhone">${esc(t('auth.phone'))}</label></div></div>
-            <div class="field"><div class="field-box"><input id="amPass" type="password" required minlength="6" placeholder=" "><label for="amPass">${esc(t('auth.password'))}</label></div></div>
+            <div class="field" id="amNameWrap" ${mode === 'login' ? 'hidden' : ''}><div class="field-box"><input id="amName" type="text" maxlength="100" autocomplete="name" placeholder=" "><label for="amName">${esc(t('auth.name'))}</label></div></div>
+            <div class="field"><div class="field-box"><input id="amEmail" type="email" required maxlength="160" autocomplete="email" placeholder=" "><label for="amEmail">${esc(t('auth.email'))}</label></div></div>
+            <div class="field" id="amPhoneWrap" ${mode === 'login' ? 'hidden' : ''}><div class="field-box"><input id="amPhone" type="tel" inputmode="tel" maxlength="30" pattern="[0-9+\\-\\s()]{4,30}" data-input-kind="phone" autocomplete="tel" placeholder=" "><label for="amPhone">${esc(t('auth.phone'))}</label></div></div>
+            <div class="field has-trail"><div class="field-box"><input id="amPass" type="password" required minlength="6" maxlength="128" placeholder=" "><label for="amPass">${esc(t('auth.password'))}</label><button type="button" class="icon-btn sm trail" data-toggle-pass aria-label="${esc(t('auth.showPass'))}" aria-pressed="false"><span class="material-symbols-rounded">visibility</span></button></div></div>
             <button type="submit" class="btn btn-filled btn-lg btn-block" id="amSubmitBtn" data-ripple>${esc(mode === 'login' ? t('nav.login') : t('nav.register'))}</button>
           </form>
           <div class="row row-between body-small">
@@ -937,9 +937,39 @@ window.Bloom = window.Bloom || {};
     snackbar(t('cart.added', { name: pick(p.name) }), { icon: 'shopping_bag', action: t('cart.view'), onAction: () => navigate('cart.html') });
   }
 
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el || !el.dataset || !el.dataset.inputKind) return;
+    const kind = el.dataset.inputKind;
+    let next = el.value;
+    if (kind === 'phone') next = next.replace(/[^0-9+\-\s()]/g, '');
+    else if (kind === 'digits') next = next.replace(/\D/g, '');
+    else if (kind === 'upper') next = next.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (next !== el.value) {
+      const pos = el.selectionStart;
+      el.value = next;
+      if (typeof pos === 'number') {
+        try { el.setSelectionRange(Math.max(0, pos - 1), Math.max(0, pos - 1)); } catch (_) {}
+      }
+    }
+  });
+
   document.addEventListener('click', async (e) => {
     const q = (s) => e.target.closest(s);
     let el;
+    if ((el = q('[data-toggle-pass]'))) {
+      const box = el.closest('.field-box');
+      const input = box && box.querySelector('input');
+      if (input) {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        el.setAttribute('aria-pressed', String(show));
+        el.setAttribute('aria-label', t(show ? 'auth.hidePass' : 'auth.showPass'));
+        const ic = el.querySelector('.material-symbols-rounded');
+        if (ic) ic.textContent = show ? 'visibility_off' : 'visibility';
+      }
+      return;
+    }
     if ((el = q('[data-open-drawer]'))) return openDrawer();
     if ((el = q('[data-open-search]'))) return openSearch();
     if ((el = q('[data-open-auth]'))) return promptAuth({ reason: el.dataset.reason || 'default' });
@@ -1036,17 +1066,26 @@ window.Bloom = window.Bloom || {};
     location.href = url;
   }
 
+  function ensureMotionLoaded() {
+    if (!document.querySelector('script[src*="motion.js"]')) {
+      const ms = document.createElement('script');
+      ms.src = 'js/motion.js';
+      ms.async = false;
+      document.body.appendChild(ms);
+    }
+  }
+
   async function init() {
+    ensureMotionLoaded();
     await db.ready;
     renderShell();
     B.i18n.apply();
     observeReveal();
-    if (!document.querySelector('script[src*="motion.js"]')) {
-      const ms = document.createElement('script');
-      ms.src = 'js/motion.js';
-      document.body.appendChild(ms);
+    if (B.motion && typeof B.motion.alignHash === 'function') {
+      requestAnimationFrame(() => B.motion.alignHash({ immediate: true }));
     }
   }
+  if (document.body) ensureMotionLoaded();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
   B.ui = { esc, param, navigate, syncAppBar, snackbar, dialog, confirm, avatarHtml, productCard, productImage, flowerArt, stars, statusPill, orderItemList, flyToCart, heartBurst, confetti, countUp, empty, tabs, observeReveal, promptAuth, authGate, requireAuth, requireAdmin, openMenu, closeMenus, setTheme, logo, updateBadges, openSearch, SEEDS };

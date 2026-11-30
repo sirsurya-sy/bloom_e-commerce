@@ -22,8 +22,9 @@
         <form id="loginForm" class="card card-elevated stack" style="gap:16px;padding:32px;--field-bg:var(--md-sys-color-surface-container-low)">
           <h1 class="headline-medium" data-i18n="nav.login">Masuk</h1>
           <p class="body-medium muted" data-i18n="auth.loginHint">Masuk ke akun BLOOM Anda untuk mengelola keranjang, favorit, dan pengiriman bunga.</p>
-          <div class="field"><div class="field-box"><input id="loginEmail" type="email" required placeholder=" "><label for="loginEmail">Email</label></div></div>
-          <div class="field"><div class="field-box"><input id="loginPass" type="password" required placeholder=" "><label for="loginPass">Password</label></div></div>
+          <div class="field"><div class="field-box"><input id="loginEmail" type="email" required maxlength="160" autocomplete="email" placeholder=" "><label for="loginEmail">Email</label></div></div>
+          <div class="field has-trail"><div class="field-box"><input id="loginPass" type="password" required minlength="6" maxlength="128" autocomplete="current-password" placeholder=" "><label for="loginPass">Password</label><button type="button" class="icon-btn sm trail" data-toggle-pass aria-label="Tampilkan password" aria-pressed="false"><span class="material-symbols-rounded">visibility</span></button></div></div>
+          <label class="check-row"><input type="checkbox" class="checkbox" id="loginRemember" checked><span data-i18n="auth.rememberMe">Ingat saya</span></label>
           <button type="submit" class="btn btn-filled btn-lg btn-block" data-ripple data-i18n="nav.login">Masuk</button>
           <div class="row row-between body-small">
             <span class="muted" data-i18n="auth.noAccount">Belum punya akun?</span>
@@ -63,7 +64,8 @@
           const btn = form.querySelector('button[type="submit"]');
           if (btn) btn.disabled = true;
           try {
-            const r = await db.auth.login(document.getElementById('loginEmail').value, document.getElementById('loginPass').value);
+            const remember = document.getElementById('loginRemember')?.checked !== false;
+            const r = await db.auth.login(document.getElementById('loginEmail').value, document.getElementById('loginPass').value, remember);
             if (!r.ok) return ui.snackbar(r.status === 429 ? r.message : t('auth.badCreds'), { icon: 'error' });
             const next = nextParam || (r.user.role === 'admin' ? 'admin.html' : 'index.html');
             ui.navigate(next);
