@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/base.css" />
   <style>
     .acc-stage { position: relative; overflow: hidden; padding: 36px 0 24px; }
+    .acc-stage .hero-shape-slot.slot-bl { display: none; }
     .acc-hero-card {
       display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
       padding: 24px 28px; border-radius: var(--md-sys-shape-corner-extra-large);
@@ -28,13 +29,12 @@
     .acc-hero-meta { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .acc-hero-meta h1 { font-family: var(--md-ref-typeface-brand); font-size: clamp(1.45rem, 2.6vw, 2rem); line-height: 1.2; margin: 0; }
     .acc-tabs {
-      display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-      margin-top: 22px; padding-bottom: 6px; border-bottom: 1px solid var(--md-sys-color-outline-variant);
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-top: 22px; padding-bottom: 8px; border-bottom: 1px solid var(--md-sys-color-outline-variant);
     }
-    .acc-tabs::-webkit-scrollbar { display: none; }
     .acc-tab {
-      display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: var(--md-sys-shape-corner-full);
-      border: 0; background: transparent; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--md-sys-shape-corner-full);
+      border: 0; background: transparent; color: var(--md-sys-color-on-surface-variant); white-space: nowrap;
       font: var(--md-sys-typescale-label-large); cursor: pointer; transition: background-color 180ms, color 180ms;
     }
     .acc-tab:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
