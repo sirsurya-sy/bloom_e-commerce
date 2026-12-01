@@ -5,8 +5,8 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --page-cover-duration: 580ms;
-  --page-lift-duration: 680ms;
+  --page-cover-duration: 780ms;
+  --page-lift-duration: 840ms;
   --page-ease-curtain: cubic-bezier(0.22, 0.08, 0.12, 1);
   --page-ease-line: cubic-bezier(0.22, 0.82, 0.28, 1);
   --pt-panel-bg: color-mix(in srgb, var(--md-sys-color-on-primary-container) 82%, var(--md-sys-color-primary) 18%);
@@ -1018,12 +1018,12 @@ body.is-transitioning { cursor: progress; }
 html.pt-leaving .page-enter {
   transform: translate3d(0, -10px, 0);
   opacity: 0.45;
-  transition: transform 420ms var(--page-ease-curtain), opacity 360ms ease;
+  transition: transform 560ms var(--page-ease-curtain), opacity 480ms ease;
 }
 
-.page-enter { animation: page-enter 480ms var(--page-ease-line) backwards; }
+.page-enter { animation: page-enter 600ms var(--page-ease-line) backwards; }
 html.pt-lifting .page-enter {
-  animation: page-enter-lift 540ms var(--page-ease-curtain) 110ms backwards;
+  animation: page-enter-lift 660ms var(--page-ease-curtain) 130ms backwards;
 }
 html.pt-entered .page-enter { animation: none; }
 @keyframes page-enter {

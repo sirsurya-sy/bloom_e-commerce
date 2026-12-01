@@ -1751,13 +1751,13 @@ window.Bloom = window.Bloom || {};
       layer.classList.add('is-covering');
     });
 
-    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 580));
+    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 780));
     ptCoverListener = (ev) => {
       if (ev.target !== ptPanel || ev.animationName !== 'page-panel-cover') return;
       handleCovered();
     };
     if (ptPanel) ptPanel.addEventListener('animationend', ptCoverListener);
-    ptCoverTimer = setTimeout(handleCovered, coverMs + 60);
+    ptCoverTimer = setTimeout(handleCovered, coverMs + 220);
   }
 
   function isBackForwardNav() {
@@ -1784,8 +1784,8 @@ window.Bloom = window.Bloom || {};
       layer.classList.remove('is-covering', 'is-covered');
       layer.classList.add('is-lifting');
 
-      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 680));
-      const revealAt = Math.min(260, Math.round(liftMs * 0.36));
+      const liftMs = Math.max(0, readCssMs('--page-lift-duration', 840));
+      const revealAt = Math.min(300, Math.round(liftMs * 0.36));
 
       ptRevealTimer = setTimeout(() => {
         flushDeferredReveals();
@@ -1858,9 +1858,6 @@ window.Bloom = window.Bloom || {};
 
     const layer = ensureTransitionLayer();
     layer.classList.remove('is-covered', 'is-lifting', 'is-covering');
-    requestAnimationFrame(() => {
-      layer.classList.add('is-covering');
-    });
 
     let committed = false;
     const commit = () => {
@@ -1868,22 +1865,35 @@ window.Bloom = window.Bloom || {};
       committed = true;
       clearTimeout(ptCoverTimer);
       clearTransitionListeners();
+      layer.classList.add('is-covered');
+      layer.classList.remove('is-covering');
       try {
         sessionStorage.setItem('bloom.pt', JSON.stringify({ at: Date.now(), to: dest.pathname }));
       } catch (_) {}
-      window.location.href = dest.href;
+      requestAnimationFrame(() => {
+        setTimeout(() => { window.location.href = dest.href; }, 50);
+      });
     };
 
-    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 580));
+    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 780));
     ptCoverListener = (ev) => {
       if (ev.target !== ptPanel || ev.animationName !== 'page-panel-cover') return;
       commit();
     };
     if (ptPanel) ptPanel.addEventListener('animationend', ptCoverListener);
-    ptCoverTimer = setTimeout(commit, coverMs + 60);
+
+    requestAnimationFrame(() => {
+      if (committed) return;
+      layer.classList.add('is-covering');
+      ptCoverTimer = setTimeout(commit, coverMs + 220);
+    });
   }
 
+  let ptSetupDone = false;
   function setupPageTransitions() {
+    if (ptSetupDone) return;
+    ptSetupDone = true;
+    ensureTransitionLayer();
     document.addEventListener('click', (e) => {
       if (e.defaultPrevented) return;
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -1938,8 +1948,17 @@ window.Bloom = window.Bloom || {};
     if (ptEntering || backForward) document.documentElement.classList.remove('bloom-preloader-active');
     setupAnchorLinks();
     setupPageTransitions();
-    if (ptEntering) startLift(true);
-    else if (backForward) runCoverThenLift({ triggerHandwriting: true });
+    if (ptEntering) {
+      const waitReady = [];
+      if (B.db && B.db.ready) waitReady.push(B.db.ready.catch(() => {}));
+      if (document.fonts && document.fonts.ready) waitReady.push(document.fonts.ready.catch(() => {}));
+      if (waitReady.length) {
+        await Promise.race([Promise.all(waitReady), new Promise((r) => setTimeout(r, 520))]);
+      }
+      requestAnimationFrame(() => startLift(true));
+    } else if (backForward) {
+      runCoverThenLift({ triggerHandwriting: true });
+    }
     initHeroShapes();
     initScrollProgress();
     initScrollDrivenPaths();
@@ -1957,7 +1976,7 @@ window.Bloom = window.Bloom || {};
     updateScrollEffects(window.scrollY, document.documentElement.scrollHeight - window.innerHeight, true);
 
     const pageName = document.body?.dataset?.page || '';
-    const needsSmoothScroll = ['home', 'shop', 'track', 'account', 'product', 'cart', 'checkout', 'orders', 'wishlist'].includes(pageName) || document.documentElement.scrollHeight > window.innerHeight + 40;
+    const needsSmoothScroll = ['home', 'shop', 'track', 'account', 'admin', 'product', 'cart', 'checkout', 'orders', 'wishlist'].includes(pageName) || document.documentElement.scrollHeight > window.innerHeight + 40;
     const LenisClass = needsSmoothScroll && !reduced() ? await loadLenis() : null;
     if (LenisClass && !reduced()) {
       lenis = new LenisClass({
@@ -2009,6 +2028,7 @@ window.Bloom = window.Bloom || {};
   B.motion = {
     stop: () => lenis && lenis.stop(),
     start: () => lenis && lenis.start(),
+    resize: () => lenis && lenis.resize && lenis.resize(),
     scrollTo: (target, opts) => {
       if (lenis) {
         lenis.scrollTo(target, opts);
@@ -2022,6 +2042,15 @@ window.Bloom = window.Bloom || {};
     navigateTo,
   };
 
+  if (document.body) {
+    setupPageTransitions();
+    if (window.__bloomPendingNav) {
+      const pendingNav = window.__bloomPendingNav;
+      window.__bloomPendingNav = '';
+      clearTimeout(window.__bloomPendingNavTimer);
+      navigateTo(pendingNav);
+    }
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(window.Bloom);

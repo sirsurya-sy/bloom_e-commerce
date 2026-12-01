@@ -137,7 +137,7 @@
         document.documentElement.classList.add('pt-entering');
         global.__bloomPtFailsafe = setTimeout(() => {
           document.documentElement.classList.remove('pt-entering', 'pt-lifting');
-        }, 2400);
+        }, 3600);
       } else {
         global.sessionStorage.removeItem('bloom.pt');
       }

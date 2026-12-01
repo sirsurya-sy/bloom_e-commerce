@@ -1058,13 +1058,49 @@ window.Bloom = window.Bloom || {};
       B.motion.navigateTo(url);
       return;
     }
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem('bloom.pt', JSON.stringify({ at: Date.now(), to: String(url) }));
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      location.href = url;
+      return;
+    }
+    window.__bloomPendingNav = String(url);
+    ensureMotionLoaded();
+    clearTimeout(window.__bloomPendingNavTimer);
+    window.__bloomPendingNavTimer = setTimeout(() => {
+      if (window.__bloomPendingNav && !(B.motion && typeof B.motion.navigateTo === 'function')) {
+        const pending = window.__bloomPendingNav;
+        window.__bloomPendingNav = '';
+        try {
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.setItem('bloom.pt', JSON.stringify({ at: Date.now(), to: pending }));
+          }
+        } catch (_) {}
+        location.href = pending;
       }
-    } catch (_) {}
-    location.href = url;
+    }, 650);
   }
+
+  document.addEventListener('click', (e) => {
+    if (B.motion && typeof B.motion.navigateTo === 'function') return;
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    const raw = (a.getAttribute('href') || '').trim();
+    if (!raw || raw.startsWith('#') || raw.startsWith('javascript:')) return;
+    if (a.hasAttribute('download') || a.getAttribute('data-no-transition') !== null) return;
+    const tgt = (a.getAttribute('target') || '').trim().toLowerCase();
+    if (tgt && tgt !== '_self') return;
+    let dest;
+    try { dest = new URL(a.href, window.location.href); } catch (_) { return; }
+    if (!['http:', 'https:', 'file:'].includes(dest.protocol)) return;
+    if (dest.protocol !== window.location.protocol) return;
+    if (dest.protocol !== 'file:' && dest.host !== window.location.host) return;
+    const norm = (p) => (p || '/').replace(/\/index\.html$/i, '/') || '/';
+    if (norm(dest.pathname) === norm(window.location.pathname) && dest.search === window.location.search && dest.hash) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    navigate(dest.href);
+  });
 
   function ensureMotionLoaded() {
     if (!document.querySelector('script[src*="motion.js"]')) {
