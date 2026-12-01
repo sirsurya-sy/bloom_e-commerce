@@ -519,6 +519,32 @@ export function createOrderRoutes() {
     }
   });
 
+  router.delete('/:id', requireAuth, async (c) => {
+    const user = c.get('user')!;
+    const db = c.get('db');
+    const id = c.req.param('id');
+
+    const found = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
+    const order = found[0];
+    if (!order) {
+      return jsonError(c, 404, 'ORDER_NOT_FOUND', 'Order not found');
+    }
+    if (order.userId !== user.id && user.role !== 'admin') {
+      return jsonError(c, 403, 'FORBIDDEN', 'Forbidden');
+    }
+    if (!['delivered', 'cancelled'].includes(order.status)) {
+      return jsonError(
+        c,
+        409,
+        'ORDER_ACTIVE',
+        'Active orders cannot be deleted from history. Cancel the order first.'
+      );
+    }
+
+    await db.delete(orders).where(eq(orders.id, id));
+    return c.json({ ok: true, id });
+  });
+
   return router;
 }
 

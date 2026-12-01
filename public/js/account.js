@@ -446,6 +446,7 @@
           ${o.status === 'awaiting_payment' ? `<button type="button" class="btn btn-outlined btn-sm" data-cancel-order="${ui.esc(o.id)}" data-ripple>${t('acc.ord.cancel')}</button>` : ''}
           <button type="button" class="btn btn-text btn-sm" data-reorder="${ui.esc(o.id)}" data-ripple><span class="material-symbols-rounded">replay</span><span>${t('acc.ord.reorder')}</span></button>
           ${o.status !== 'awaiting_payment' ? `<a href="tracking.html?order=${encodeURIComponent(o.id)}" class="btn btn-tonal btn-sm" data-ripple>${t('nav.track')}</a>` : ''}
+          ${['delivered', 'cancelled'].includes(o.status) ? `<button type="button" class="btn btn-text btn-sm" style="color:var(--md-sys-color-error)" data-delete-order="${ui.esc(o.id)}" data-ripple><span class="material-symbols-rounded">delete</span><span>${t('ord.deleteHistory')}</span></button>` : ''}
         </div>
       </div>
     </article>`;
@@ -1054,6 +1055,19 @@
         try {
           await db.orders.cancel(el.dataset.cancelOrder);
           ui.snackbar(t('acc.ord.cancelledMsg'), { icon: 'cancel' });
+          await refreshDashboard();
+        } catch (err) {
+          ui.snackbar(err.message, { icon: 'error' });
+        }
+        return;
+      }
+      if ((el = q('[data-delete-order]'))) {
+        const ordId = el.dataset.deleteOrder;
+        const ok = await ui.confirm({ title: t('ord.deleteTitle'), body: t('ord.deleteBody', { id: ordId }), okLabel: t('action.delete'), danger: true });
+        if (!ok) return;
+        try {
+          await db.orders.remove(ordId);
+          ui.snackbar(t('ord.deletedMsg'), { icon: 'delete' });
           await refreshDashboard();
         } catch (err) {
           ui.snackbar(err.message, { icon: 'error' });

@@ -334,6 +334,7 @@
           <div class="row" style="gap:2px">
             <button type="button" class="icon-btn sm" data-inspect-order="${o.id}" title="Kelola pengiriman & log"><span class="material-symbols-rounded">local_shipping</span></button>
             <a href="tracking.html?order=${encodeURIComponent(o.id)}" class="icon-btn sm" title="Buka halaman lacak"><span class="material-symbols-rounded">open_in_new</span></a>
+            <button type="button" class="icon-btn sm" data-del-order="${ui.esc(o.id)}" title="Hapus riwayat pesanan"><span class="material-symbols-rounded">delete</span></button>
           </div>
         </td>
       </tr>`).join('');
@@ -851,6 +852,7 @@
     else if (state.tab === 'orders') renderOrders(root);
     else if (state.tab === 'coupons') renderCoupons(root);
     else if (state.tab === 'customers') renderCustomers(root);
+    requestAnimationFrame(() => B.motion?.resize?.());
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -966,6 +968,16 @@
         }
         const insp = e.target.closest('[data-inspect-order]');
         if (insp) return openOrderModal(insp.dataset.inspectOrder);
+        const delOrd = e.target.closest('[data-del-order]');
+        if (delOrd) {
+          const ordId = delOrd.dataset.delOrder;
+          if (await ui.confirm({ title: 'Hapus riwayat pesanan?', body: `Pesanan ${ordId} akan dihapus permanen dari sistem.`, danger: true })) {
+            await db.orders.adminRemove(ordId);
+            ui.snackbar('Riwayat pesanan dihapus', { icon: 'delete' });
+            render();
+          }
+          return;
+        }
         const cpBtn = e.target.closest('[data-open-coupon]');
         if (cpBtn) return openCouponModal(cpBtn.dataset.openCoupon || null);
         const delCp = e.target.closest('[data-del-coupon]');

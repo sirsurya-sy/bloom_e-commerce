@@ -284,6 +284,33 @@ export function createAdminRoutes() {
     return c.json({ order: updated });
   });
 
+  router.delete('/orders/:id', async (c) => {
+    const db = c.get('db');
+    const id = c.req.param('id');
+
+    const deletedId = await db.transaction(async (tx) => {
+      const found = await tx.select().from(orders).where(eq(orders.id, id)).limit(1);
+      const order = found[0];
+      if (!order) return null;
+
+      if (!['cancelled', 'delivered'].includes(order.status)) {
+        const items = await tx
+          .select({ productId: orderItems.productId, qty: orderItems.qty })
+          .from(orderItems)
+          .where(eq(orderItems.orderId, id));
+        await restockOrderItems(tx, items);
+      }
+
+      await tx.delete(orders).where(eq(orders.id, id));
+      return id;
+    });
+
+    if (!deletedId) {
+      return jsonError(c, 404, 'ORDER_NOT_FOUND', 'Order not found');
+    }
+    return c.json({ ok: true, id: deletedId });
+  });
+
   router.post('/coupons', async (c) => {
     const parsed = await parseJsonBody(c, couponSchema);
     if (!parsed.ok) return parsed.response;

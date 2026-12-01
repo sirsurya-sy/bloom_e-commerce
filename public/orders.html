@@ -108,6 +108,9 @@
                 ${o.status === 'awaiting_payment'
                   ? `<a href="payment.html?order=${encodeURIComponent(o.id)}" class="btn btn-filled btn-sm" data-ripple>${t('ord.payNow')}</a>`
                   : `<a href="tracking.html?order=${encodeURIComponent(o.id)}" class="btn btn-tonal btn-sm" data-ripple>${t('nav.track')}</a>`}
+                ${['delivered', 'cancelled'].includes(o.status)
+                  ? `<button type="button" class="btn btn-text btn-sm" style="color:var(--md-sys-color-error)" data-delete-order="${ui.esc(o.id)}" data-ripple><span class="material-symbols-rounded">delete</span><span>${t('ord.deleteHistory')}</span></button>`
+                  : ''}
               </div>
             </div>
           </article>`;
@@ -124,6 +127,20 @@
           if (!active) return;
           try { await db.orders.fetchMine(); render(); } catch (_) {}
         }, 10000);
+        document.getElementById('ordersRoot')?.addEventListener('click', async (e) => {
+          const delBtn = e.target.closest('[data-delete-order]');
+          if (!delBtn) return;
+          const ordId = delBtn.dataset.deleteOrder;
+          const ok = await ui.confirm({ title: t('ord.deleteTitle'), body: t('ord.deleteBody', { id: ordId }), okLabel: t('action.delete'), danger: true });
+          if (!ok) return;
+          try {
+            await db.orders.remove(ordId);
+            ui.snackbar(t('ord.deletedMsg'), { icon: 'delete' });
+            render();
+          } catch (err) {
+            ui.snackbar(err.message || t('common.error'), { icon: 'error' });
+          }
+        });
       });
       document.addEventListener('bloom:change', (e) => { if ((e.detail.key || '') === 'orders') render(); });
       document.addEventListener('bloom:langchange', render);

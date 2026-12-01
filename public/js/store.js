@@ -570,6 +570,20 @@ window.Bloom = window.Bloom || {};
       emit('orders');
       return data.order;
     },
+    async remove(id) {
+      await api(`/api/orders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      state.myOrders = state.myOrders.filter((o) => o.id !== id);
+      state.adminOrders = state.adminOrders.filter((o) => o.id !== id);
+      orderById.delete(id);
+      emit('orders');
+    },
+    async adminRemove(id) {
+      await api(`/api/admin/orders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      state.myOrders = state.myOrders.filter((o) => o.id !== id);
+      state.adminOrders = state.adminOrders.filter((o) => o.id !== id);
+      orderById.delete(id);
+      emit('orders');
+    },
   };
 
   /* ---------------- Reviews ---------------- */
