@@ -294,11 +294,12 @@
 
       const now = performance.now();
       const dt = Math.max(8, now - lastTime);
-      vx = (e.clientX - lastClientX) / dt;
+      const instVx = (e.clientX - lastClientX) / dt;
+      vx = vx * 0.55 + instVx * 0.45;
       lastClientX = e.clientX;
       lastTime = now;
 
-      currentX = startTrackX + dx * 0.68;
+      currentX = startTrackX + dx * 0.92;
       targetX = currentX;
       wrap();
       track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
@@ -310,9 +311,10 @@
       isDown = false;
       viewport.classList.remove('is-dragging');
       try { viewport.releasePointerCapture(e.pointerId); } catch (_) {}
-      if (performance.now() - lastTime > 90) vx = 0;
-      const maxThrow = slideStep * 0.72;
-      const throwDist = Math.max(-maxThrow, Math.min(maxThrow, vx * 165));
+      if (performance.now() - lastTime > 110) vx = 0;
+      const maxThrow = slideStep * 3.2;
+      const rawThrow = vx * 520;
+      const throwDist = Math.abs(rawThrow) < 18 ? 0 : Math.max(-maxThrow, Math.min(maxThrow, rawThrow));
       targetX = snapToNearest(currentX + throwDist);
       wake();
     }
@@ -325,16 +327,16 @@
     });
 
     viewport.addEventListener('wheel', (e) => {
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 1.5) {
         e.preventDefault();
         measure();
-        const step = Math.max(-68, Math.min(68, e.deltaX * 0.56));
+        const step = Math.max(-220, Math.min(220, e.deltaX * 0.95));
         targetX -= step;
         clearTimeout(wheelSnapTimer);
         wheelSnapTimer = setTimeout(() => {
           targetX = snapToNearest(targetX);
           wake();
-        }, 150);
+        }, 260);
         wake();
       }
     }, { passive: false });
@@ -364,12 +366,12 @@
       rafId = 0;
       const dt = Math.min(50, Math.max(4, now - (lastRafTime || now - 16.7)));
       lastRafTime = now;
-      const kSlide = 1 - Math.pow(1 - 0.085, dt / 16.67);
+      const kSlide = 1 - Math.pow(1 - 0.058, dt / 16.67);
       const kPill = 1 - Math.pow(1 - 0.24, dt / 16.67);
       let needsNext = false;
 
       if (!isDown && currentX !== targetX) {
-        if (Math.abs(targetX - currentX) <= 0.25 || reduced) currentX = targetX;
+        if (Math.abs(targetX - currentX) <= 0.15 || reduced) currentX = targetX;
         else { currentX += (targetX - currentX) * kSlide; needsNext = true; }
         wrap();
         track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;

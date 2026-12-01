@@ -119,12 +119,18 @@
   document.documentElement.lang = prefs.lang || 'id';
 
   // Hold Agrumea-style curtain over viewport before first paint when arriving from an internal link,
-  // or hold preloader state on fresh home page visits.
+  // or hold preloader state on fresh home page visits (skip preloader/flash on back_forward).
   try {
+    const navEntries = global.performance && global.performance.getEntriesByType
+      ? global.performance.getEntriesByType('navigation')
+      : [];
+    const navType = navEntries && navEntries[0] ? navEntries[0].type : '';
+    const isBackForward = navType === 'back_forward';
+
     const rawPt = global.sessionStorage && global.sessionStorage.getItem('bloom.pt');
     const reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let hasPt = false;
-    if (rawPt && !reduced) {
+    if (rawPt && !reduced && !isBackForward) {
       const ptData = JSON.parse(rawPt);
       if (ptData && Date.now() - Number(ptData.at || 0) < 3000) {
         hasPt = true;
@@ -135,12 +141,14 @@
       } else {
         global.sessionStorage.removeItem('bloom.pt');
       }
+    } else if (isBackForward && global.sessionStorage) {
+      global.sessionStorage.removeItem('bloom.pt');
     }
 
     const path = (global.location && global.location.pathname) || '/';
     const hasHash = Boolean(global.location && global.location.hash && global.location.hash !== '#');
     const isHome = path === '/' || /\/index\.html$/i.test(path);
-    if (!hasPt && !hasHash && !reduced && isHome) {
+    if (!hasPt && !hasHash && !isBackForward && !reduced && isHome) {
       document.documentElement.classList.add('bloom-preloader-active');
       global.__bloomPreloaderFailsafe = setTimeout(() => {
         document.documentElement.classList.remove('bloom-preloader-active');

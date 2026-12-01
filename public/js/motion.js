@@ -1365,37 +1365,13 @@ window.Bloom = window.Bloom || {};
     function triggerCurtainTransition() {
       if (exiting) return;
       exiting = true;
-
-      const layer = ensureTransitionLayer();
-      clearTimeout(ptCoverTimer);
-      clearTimeout(ptLiftTimer);
-      clearTimeout(ptRevealTimer);
-      clearTransitionListeners();
-      layer.classList.remove('is-covered', 'is-lifting', 'is-covering');
-      document.body.classList.add('is-transitioning');
-
-      let covered = false;
-      const revealWithLift = () => {
-        if (covered) return;
-        covered = true;
-        clearTimeout(ptCoverTimer);
-        clearTransitionListeners();
-        cleanupPreloader();
-        document.documentElement.classList.remove('bloom-preloader-active');
-        startLift(true);
-      };
-
-      requestAnimationFrame(() => {
-        layer.classList.add('is-covering');
+      runCoverThenLift({
+        triggerHandwriting: true,
+        onCovered: () => {
+          cleanupPreloader();
+          document.documentElement.classList.remove('bloom-preloader-active');
+        },
       });
-
-      const coverMs = Math.max(0, readCssMs('--page-cover-duration', 580));
-      ptCoverListener = (ev) => {
-        if (ev.target !== ptPanel || ev.animationName !== 'page-panel-cover') return;
-        revealWithLift();
-      };
-      if (ptPanel) ptPanel.addEventListener('animationend', ptCoverListener);
-      ptCoverTimer = setTimeout(revealWithLift, coverMs + 60);
     }
 
     function tick(now) {
@@ -1743,6 +1719,56 @@ window.Bloom = window.Bloom || {};
     alignHash({ immediate: true });
   }
 
+  function runCoverThenLift(opts = {}) {
+    const { triggerHandwriting = false, onCovered } = opts;
+    if (reduced()) {
+      if (onCovered) onCovered();
+      finishLift();
+      return;
+    }
+
+    const layer = ensureTransitionLayer();
+    clearTimeout(ptCoverTimer);
+    clearTimeout(ptLiftTimer);
+    clearTimeout(ptRevealTimer);
+    clearTransitionListeners();
+
+    document.body.classList.add('is-transitioning');
+    if (lenis) lenis.stop();
+    layer.classList.remove('is-covered', 'is-lifting', 'is-covering');
+
+    let covered = false;
+    const handleCovered = () => {
+      if (covered) return;
+      covered = true;
+      clearTimeout(ptCoverTimer);
+      clearTransitionListeners();
+      if (onCovered) onCovered();
+      startLift(triggerHandwriting);
+    };
+
+    requestAnimationFrame(() => {
+      layer.classList.add('is-covering');
+    });
+
+    const coverMs = Math.max(0, readCssMs('--page-cover-duration', 580));
+    ptCoverListener = (ev) => {
+      if (ev.target !== ptPanel || ev.animationName !== 'page-panel-cover') return;
+      handleCovered();
+    };
+    if (ptPanel) ptPanel.addEventListener('animationend', ptCoverListener);
+    ptCoverTimer = setTimeout(handleCovered, coverMs + 60);
+  }
+
+  function isBackForwardNav() {
+    try {
+      const entries = window.performance?.getEntriesByType?.('navigation');
+      return !!(entries && entries[0] && entries[0].type === 'back_forward');
+    } catch (_) {
+      return false;
+    }
+  }
+
   function startLift(triggerHandwriting) {
     const layer = ensureTransitionLayer();
     clearTimeout(ptCoverTimer);
@@ -1890,20 +1916,16 @@ window.Bloom = window.Bloom || {};
       document.body.classList.remove('is-transitioning');
       document.documentElement.classList.add('pt-entered');
       document.documentElement.classList.remove('pt-entering', 'pt-lifting', 'pt-leaving');
-      if (lenis && !reduced()) {
-        lenis.start();
-        if (wakeLenisRaf) wakeLenisRaf();
-      }
-
       const layer = ensureTransitionLayer();
+      layer.classList.remove('is-covering', 'is-covered', 'is-lifting');
+
       if (!reduced()) {
-        layer.classList.remove('is-covering', 'is-covered', 'is-lifting');
-        layer.classList.add('is-covered');
-        document.body.classList.add('is-transitioning');
-        if (lenis) lenis.stop();
-        startLift(false);
+        runCoverThenLift({ triggerHandwriting: false });
       } else {
-        layer.classList.remove('is-covering', 'is-covered', 'is-lifting');
+        if (lenis && !reduced()) {
+          lenis.start();
+          if (wakeLenisRaf) wakeLenisRaf();
+        }
         flushDeferredReveals();
       }
     });
@@ -1911,15 +1933,17 @@ window.Bloom = window.Bloom || {};
 
   async function init() {
     const ptEntering = initPageTransition();
-    const preloaderActive = !ptEntering && initOpeningPreloader();
-    if (ptEntering) document.documentElement.classList.remove('bloom-preloader-active');
+    const backForward = !ptEntering && isBackForwardNav();
+    const preloaderActive = !ptEntering && !backForward && initOpeningPreloader();
+    if (ptEntering || backForward) document.documentElement.classList.remove('bloom-preloader-active');
     setupAnchorLinks();
     setupPageTransitions();
     if (ptEntering) startLift(true);
+    else if (backForward) runCoverThenLift({ triggerHandwriting: true });
     initHeroShapes();
     initScrollProgress();
     initScrollDrivenPaths();
-    if (!ptEntering && !preloaderActive) initFeelingHandwriting();
+    if (!ptEntering && !preloaderActive && !backForward) initFeelingHandwriting();
     initTextMaskReveals();
     initMarquee();
     initInteractiveCursor();
@@ -1933,13 +1957,13 @@ window.Bloom = window.Bloom || {};
     updateScrollEffects(window.scrollY, document.documentElement.scrollHeight - window.innerHeight, true);
 
     const pageName = document.body?.dataset?.page || '';
-    const needsSmoothScroll = ['home', 'shop', 'track', 'account'].includes(pageName) || document.documentElement.scrollHeight > window.innerHeight * 1.15;
+    const needsSmoothScroll = ['home', 'shop', 'track', 'account', 'product', 'cart', 'checkout', 'orders', 'wishlist'].includes(pageName) || document.documentElement.scrollHeight > window.innerHeight + 40;
     const LenisClass = needsSmoothScroll && !reduced() ? await loadLenis() : null;
     if (LenisClass && !reduced()) {
       lenis = new LenisClass({
-        lerp: 0.11,
+        lerp: 0.075,
         smoothWheel: true,
-        wheelMultiplier: 0.92,
+        wheelMultiplier: 0.98,
         touchMultiplier: 1.15,
         prevent: (node) => !!node.closest?.('.scrim, .dialog, .drawer, .search-view, .menu'),
       });
@@ -1958,13 +1982,14 @@ window.Bloom = window.Bloom || {};
       function lenisTick(time) {
         lenisRafId = 0;
         lenis.raf(time);
-        velocity *= 0.9;
-        if (lenis.isScrolling || Math.abs(lenis.velocity || 0) > 0.01 || time < lenisKeepUntil) {
+        velocity *= 0.92;
+        const remaining = Math.abs((lenis.targetScroll ?? 0) - (lenis.animatedScroll ?? 0));
+        if (lenis.isScrolling || Math.abs(lenis.velocity || 0) > 0.008 || remaining > 0.25 || time < lenisKeepUntil) {
           lenisRafId = requestAnimationFrame(lenisTick);
         }
       }
       wakeLenisRaf = () => {
-        lenisKeepUntil = performance.now() + 450;
+        lenisKeepUntil = performance.now() + 1400;
         if (!lenisRafId) lenisRafId = requestAnimationFrame(lenisTick);
       };
       ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown', 'scroll'].forEach((ev) => {
