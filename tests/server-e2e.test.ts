@@ -92,6 +92,9 @@ describe('Fullstack HTTP + Static Assets E2E', () => {
 
     const trackingHtml = await (await app.request('http://localhost/tracking.html')).text();
     expect(trackingHtml).toContain('trk.lockedTitle');
+
+    const ordersHtml = await (await app.request('http://localhost/orders.html')).text();
+    expect(ordersHtml).toContain('data-delete-order');
   });
 
   it('does not expose backend source or config files over HTTP', async () => {

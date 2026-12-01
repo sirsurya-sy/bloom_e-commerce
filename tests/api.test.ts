@@ -682,4 +682,77 @@ describe('BLOOM API integration tests', () => {
     const [migratedItem] = await dbHandle.db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
     expect(migratedItem.image).toBe('assets/products/p01_converted.webp');
   });
+
+  it('allows customer to delete finished/cancelled order history and admin to delete any order with stock restock', async () => {
+    const custReg = await req('/api/auth/register', {
+      method: 'POST',
+      json: { name: 'Rina', email: 'rina-del@bloom.test', phone: '08123456', password: 'password123' },
+    });
+    expect(custReg.status).toBe(201);
+    const custCookie = extractCookies(custReg);
+
+    const otherReg = await req('/api/auth/register', {
+      method: 'POST',
+      json: { name: 'Tono', email: 'tono-del@bloom.test', phone: '08123457', password: 'password123' },
+    });
+    expect(otherReg.status).toBe(201);
+    const otherCookie = extractCookies(otherReg);
+
+    const adminLogin = await req('/api/auth/login', {
+      method: 'POST',
+      json: { email: 'admin@bloom.id', password: 'admin-secret-password' },
+    });
+    expect(adminLogin.status).toBe(200);
+    const adminCookie = extractCookies(adminLogin);
+
+    // Customer creates an order (active -> awaiting_payment)
+    const ord1Res = await req('/api/orders', {
+      method: 'POST',
+      cookie: custCookie,
+      json: {
+        recipient: { name: 'Rina', phone: '08123456', address: 'Jl. Kenanga 2', city: 'Jakarta', postal: '12110' },
+        delivery: { method: 'regular', date: '2026-12-06', slot: '09-12' },
+        payment: { method: 'bank' },
+        items: [{ productId: 'p01', size: 'm', qty: 1 }],
+      },
+    });
+    expect(ord1Res.status).toBe(201);
+    const ord1Id = (await ord1Res.json()).order.id;
+
+    // Customer cannot delete active order before cancelling/completing
+    const delActive = await req(`/api/orders/${ord1Id}`, { method: 'DELETE', cookie: custCookie });
+    expect(delActive.status).toBe(409);
+
+    // Other user cannot delete someone else's order
+    const delForbidden = await req(`/api/orders/${ord1Id}`, { method: 'DELETE', cookie: otherCookie });
+    expect(delForbidden.status).toBe(403);
+
+    // Cancel and then customer deletes own order history
+    expect((await req(`/api/orders/${ord1Id}/cancel`, { method: 'POST', cookie: custCookie })).status).toBe(200);
+    const delCustOk = await req(`/api/orders/${ord1Id}`, { method: 'DELETE', cookie: custCookie });
+    expect(delCustOk.status).toBe(200);
+    expect(await dbHandle.db.select().from(orders).where(eq(orders.id, ord1Id))).toHaveLength(0);
+    expect(await dbHandle.db.select().from(orderItems).where(eq(orderItems.orderId, ord1Id))).toHaveLength(0);
+
+    // Admin creates/deletes an active order cleanly and restocks its items
+    const [beforeProd] = await dbHandle.db.select().from(products).where(eq(products.id, 'p02'));
+    const ord2Res = await req('/api/orders', {
+      method: 'POST',
+      cookie: custCookie,
+      json: {
+        recipient: { name: 'Rina', phone: '08123456', address: 'Jl. Kenanga 2', city: 'Jakarta', postal: '12110' },
+        delivery: { method: 'regular', date: '2026-12-06', slot: '09-12' },
+        payment: { method: 'bank' },
+        items: [{ productId: 'p02', size: 'm', qty: 2 }],
+      },
+    });
+    expect(ord2Res.status).toBe(201);
+    const ord2Id = (await ord2Res.json()).order.id;
+
+    const delAdminOk = await req(`/api/admin/orders/${ord2Id}`, { method: 'DELETE', cookie: adminCookie });
+    expect(delAdminOk.status).toBe(200);
+    expect(await dbHandle.db.select().from(orders).where(eq(orders.id, ord2Id))).toHaveLength(0);
+    const [afterProd] = await dbHandle.db.select().from(products).where(eq(products.id, 'p02'));
+    expect(afterProd.stock).toBe(beforeProd.stock);
+  });
 });
